@@ -1,0 +1,996 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="color-scheme" content="light"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+<meta name="apple-mobile-web-app-title" content="طبيب التغذية والمدرب"/>
+<meta name="theme-color" content="#38bdf8"/>
+<link rel="icon" href="data:,"/>
+<title>طبيب التغذية والمدرب الشخصي</title>
+<style>
+:root{
+  --sky:#38bdf8; --sky2:#7dd3fc; --sky3:#bae6fd; --skyGlow:#e0f2fe;
+  --ink:#0c2d48; --ink2:#155e75; --muted:#0369a1;
+  --card:linear-gradient(160deg,#f0f9ff,#e0f2fe 55%,#bae6fd);
+  --card2:linear-gradient(160deg,#e0f2fe,#bae6fd);
+  --accent:#0284c7; --accent2:#0ea5e9;
+  --warn:#b45309; --bad:#b91c1c; --ok:#047857;
+  --shadow:0 6px 24px rgba(56,189,248,.35), 0 2px 8px rgba(2,132,199,.18);
+  --r:18px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:linear-gradient(180deg,#f0f9ff 0%,#e0f2fe 30%,#f0f9ff 100%);color:var(--ink);padding-bottom:calc(92px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)))}
+button,[role="button"],select,input:not([type="checkbox"]){min-height:44px}
+h1,h2,h3{margin:0}
+.wrap{max-width:760px;margin:0 auto;padding:14px 14px 10px}
+/* ===== Header ===== */
+.hero{background:linear-gradient(135deg,var(--sky) 0%,var(--sky2) 55%,var(--sky3) 100%);border-radius:22px;padding:18px;color:#082f49;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;inset:auto -40px -70px auto;width:190px;height:190px;border-radius:50%;background:rgba(255,255,255,.35);filter:blur(6px)}
+.hero h1{font-size:21px;font-weight:900;line-height:1.35}
+.hero p{margin:6px 0 0;font-size:13.5px;line-height:1.7;font-weight:600;color:#0c4a6e}
+.heroRow{display:flex;gap:10px;margin-top:14px;position:relative;z-index:1}
+.heroStat{flex:1;background:rgba(255,255,255,.72);border:1.5px solid rgba(255,255,255,.9);border-radius:14px;padding:10px 8px;text-align:center;backdrop-filter:blur(4px)}
+.heroStat b{display:block;font-size:19px;color:#075985}
+.heroStat span{font-size:11.5px;font-weight:700;color:#0369a1}
+.installHint{margin-top:12px;background:rgba(255,255,255,.8);border-radius:12px;padding:9px 12px;font-size:12.5px;line-height:1.8;font-weight:600;color:#0c4a6e;position:relative;z-index:1}
+/* ===== Cards / sections ===== */
+.card{background:var(--card);border:1.5px solid var(--sky3);border-radius:var(--r);box-shadow:var(--shadow);padding:16px;margin-top:14px}
+.card h2{font-size:17px;font-weight:900;color:#075985;display:flex;align-items:center;gap:8px}
+.card h3{font-size:15px;font-weight:800;color:#0369a1;margin-top:12px}
+.sub{font-size:12.5px;color:var(--muted);line-height:1.8;margin-top:4px;font-weight:600}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+@media(max-width:520px){.grid3{grid-template-columns:1fr 1fr}}
+.field label{display:block;font-size:12.5px;font-weight:800;color:#0369a1;margin-bottom:5px}
+.field input,.field select,.field textarea{width:100%;border:1.5px solid var(--sky2);border-radius:12px;padding:10px;background:#fff;font-size:16px;color:var(--ink);font-family:inherit}
+.field textarea{min-height:56px;resize:vertical}
+.btn{border:none;border-radius:13px;padding:11px 14px;font-size:14.5px;font-weight:800;cursor:pointer;font-family:inherit;min-height:46px}
+.btnP{background:linear-gradient(135deg,#0284c7,#38bdf8);color:#fff;box-shadow:0 4px 14px rgba(2,132,199,.4);width:100%}
+.btnS{background:#fff;color:#0369a1;border:1.5px solid var(--sky2);width:100%}
+.btnW{background:#fef3c7;color:#92400e;border:1.5px solid #fcd34d}
+.btnSm{min-height:40px;padding:8px 10px;font-size:13px;width:auto}
+.rowBtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.pill{display:inline-block;background:#fff;border:1.5px solid var(--sky2);color:#0369a1;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800}
+.pillOk{background:#ecfdf5;border-color:#6ee7b7;color:#065f46}
+.pillBad{background:#fef2f2;border-color:#fca5a5;color:#991b1b}
+.pillWarn{background:#fffbeb;border-color:#fcd34d;color:#92400e}
+table{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:8px}
+th,td{padding:8px 6px;border-bottom:1px solid rgba(125,211,252,.55);text-align:right;vertical-align:top}
+th{color:#0369a1;font-size:12.5px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.ingRow{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px dashed rgba(125,211,252,.7)}
+.ingRow:last-child{border-bottom:none}
+.ingRow .nm{flex:1;font-weight:700;font-size:14px;line-height:1.5}
+.ingRow .nm small{display:block;color:var(--muted);font-weight:600;font-size:11.5px}
+.ingRow input{width:76px;border:1.5px solid var(--sky2);border-radius:10px;padding:7px;background:#fff;font-size:15px;text-align:center;min-height:40px}
+.totBar{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.totBar .pill{font-size:12.5px;padding:5px 11px}
+.bar{height:12px;background:#fff;border:1.5px solid var(--sky2);border-radius:99px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#0284c7,#38bdf8,#7dd3fc);border-radius:99px;transition:width .4s}
+.kpi{background:#fff;border:1.5px solid var(--sky3);border-radius:14px;padding:11px;text-align:center}
+.kpi b{display:block;font-size:18px;color:#075985}
+.kpi span{font-size:11.5px;font-weight:700;color:#0369a1;line-height:1.5;display:block}
+.note{background:rgba(255,255,255,.75);border:1.5px dashed var(--sky);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.9;margin-top:10px;font-weight:600}
+.warnBox{background:#fffbeb;border:1.5px solid #fcd34d;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.9;margin-top:10px;font-weight:700;color:#92400e}
+.okBox{background:#ecfdf5;border:1.5px solid #6ee7b7;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.9;margin-top:10px;font-weight:700;color:#065f46}
+ul.tight{margin:6px 0 0;padding-inline-start:20px;font-size:13.5px;line-height:2}
+.exBox{background:rgba(255,255,255,.8);border:1.5px solid var(--sky3);border-radius:14px;padding:12px;margin-top:10px}
+.exBox h4{margin:0 0 4px;font-size:14.5px;color:#075985}
+.exFlex{display:flex;gap:12px;align-items:flex-start}
+.exFlex svg{flex:0 0 92px;background:#fff;border-radius:12px;border:1px solid var(--sky3)}
+.setRow{display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap}
+.setRow input{width:64px;border:1.5px solid var(--sky2);border-radius:9px;padding:6px;background:#fff;font-size:14px;text-align:center;min-height:38px}
+.setRow span{font-size:12px;font-weight:700;color:#0369a1}
+canvas,svg.chart{width:100%;height:auto}
+.hidden{display:none!important}
+video#cam{width:100%;border-radius:14px;background:#082f49;margin-top:10px}
+img.prev{width:100%;border-radius:14px;margin-top:10px;border:1.5px solid var(--sky2)}
+/* ===== Bottom nav ===== */
+nav.tabs{position:fixed;bottom:0;right:0;left:0;z-index:50;background:linear-gradient(180deg,#e0f2fe,#bae6fd);border-top:2px solid var(--sky2);box-shadow:0 -6px 22px rgba(56,189,248,.35);padding:8px 6px calc(8px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));display:flex;gap:4px;overflow-x:auto}
+nav.tabs button{flex:1 1 0;min-width:0;border:none;background:transparent;border-radius:12px;padding:8px 2px;font-family:inherit;font-size:11.5px;font-weight:800;color:#0369a1;cursor:pointer;min-height:52px}
+nav.tabs button.on{background:linear-gradient(135deg,#0284c7,#38bdf8);color:#fff;box-shadow:0 4px 12px rgba(2,132,199,.45)}
+nav.tabs button .ic{display:block;font-size:18px;line-height:1.2}
+section.tab{display:none}
+section.tab.on{display:block}
+details{margin-top:10px;background:rgba(255,255,255,.65);border:1.5px solid var(--sky3);border-radius:12px;padding:10px 12px}
+summary{font-weight:800;color:#0369a1;cursor:pointer;font-size:14px;min-height:36px;display:flex;align-items:center}
+.phase{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px dashed rgba(125,211,252,.7)}
+.phase:last-child{border-bottom:none}
+.phase .dot{flex:0 0 34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#0284c7,#38bdf8);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:14px}
+.phase.done .dot{background:linear-gradient(135deg,#059669,#34d399)}
+.phase.cur .dot{box-shadow:0 0 0 4px rgba(56,189,248,.45)}
+.moodRow{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.moodRow button{flex:1;min-width:52px;border:1.5px solid var(--sky2);background:#fff;border-radius:11px;font-size:20px;cursor:pointer;min-height:46px}
+.moodRow button.on{background:var(--sky3);border-color:var(--accent);box-shadow:0 0 0 3px rgba(56,189,248,.35)}
+input[type=range]{width:100%;accent-color:#0284c7;min-height:36px}
+.toast{position:fixed;top:14px;right:50%;transform:translateX(50%);background:#075985;color:#fff;padding:11px 18px;border-radius:13px;font-weight:800;font-size:14px;z-index:99;box-shadow:0 8px 24px rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:opacity .3s}
+.toast.show{opacity:1}
+.foot{font-size:11.5px;color:#0369a1;text-align:center;line-height:1.9;margin:16px 4px 0;font-weight:600}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+<div class="wrap">
+
+  <!-- ===== HERO ===== -->
+  <div class="hero">
+    <h1>طبيب التغذية والمدرب الشخصي 🔥</h1>
+    <p>مدرب كمال أجسام + مختص تغذية علاجية + دعم نفسي — بشخص واحد. هدفنا: دهون ١٠٪ من وزن الجسم، دهون حشوية صفر عمليًا، وكتلة عضلية ضخمة — بأسرع معدل آمن يحترم قولونك.</p>
+    <div class="heroRow">
+      <div class="heroStat"><b id="hWeight">—</b><span>وزنك الحالي (كغ)</span></div>
+      <div class="heroStat"><b id="hFat">—</b><span>دهونك التقديرية ٪</span></div>
+      <div class="heroStat"><b id="hDay">—</b><span>يومك بالبرنامج</span></div>
+    </div>
+    <div class="installHint">📱 <b>ثبّته على شاشة آيفونك:</b> افتح هذا الرابط في Safari ← زر المشاركة ⬆️ ← «إضافة إلى الشاشة الرئيسية» — بيفتح بعدها بملء الشاشة كتطبيق أصلي، وسجلاتك محفوظة على متصفح جهازك نفسه.</div>
+  </div>
+
+  <!-- ================= اليوم ================= -->
+  <section class="tab on" id="tab-today">
+    <div class="card" id="todayTrainCard"></div>
+
+    <div class="card">
+      <h2>⚖️ قياسات صباح اليوم</h2>
+      <p class="sub">أقل إدخال ممكن منك — والتطبيق يحسب كل شيء بعدها وحده. الوزن قبل الوجبة الأولى، والخصر عند السرّة بدون شدّ البطن.</p>
+      <div class="grid3" style="margin-top:10px">
+        <div class="field"><label>الوزن (كغ)</label><input type="number" inputmode="decimal" step="0.1" id="inWeight" aria-label="الوزن بالكيلوغرام" placeholder="مثال 100"></div>
+        <div class="field"><label>محيط الخصر (سم)</label><input type="number" inputmode="decimal" step="0.5" id="inWaist" aria-label="محيط الخصر بالسنتيمتر" placeholder="مثال 108"></div>
+        <div class="field"><label>خطوات أمس/اليوم</label><input type="number" inputmode="numeric" step="100" id="inSteps" aria-label="عدد الخطوات" placeholder="7000"></div>
+      </div>
+      <div class="grid2" style="margin-top:10px">
+        <div class="field"><label>طولك (سم) — يُدخل مرة واحدة</label><input type="number" id="inHeight" aria-label="الطول بالسنتيمتر" value="170"></div>
+        <div class="field"><label>عمرك</label><input type="number" id="inAge" aria-label="العمر" value="44"></div>
+      </div>
+      <div class="rowBtns"><button class="btn btnP" id="btnSaveMeas">حفظ قياسات اليوم ✓</button></div>
+      <div id="measMsg"></div>
+    </div>
+
+    <div class="card">
+      <h2>🍳 الوجبة الأولى — ٩:٠٠ صباحًا</h2>
+      <p class="sub">قبل خروجك للعمل. المقادير جاهزة من الخطة — عدّل أي غرام فعليًا استخدمته، أو اضغط «أكلتها كما هي».</p>
+      <div id="meal1Ings"></div>
+      <div class="totBar" id="meal1Tot"></div>
+      <div class="rowBtns">
+        <button class="btn btnP btnSm" data-confirm="1">أكلتها كما هي ✓</button>
+        <button class="btn btnS btnSm" data-confirm-custom="1">اعتماد بالمقادير المعدّلة</button>
+      </div>
+      <div id="meal1State"></div>
+    </div>
+
+    <div class="card">
+      <h2>🍗 الوجبة الثانية — ١٠:٠٠ مساءً</h2>
+      <p class="sub">عند عودتك، وتخلص قبل نومك بساعتين ونصف تقريبًا. بين الوجبتين: ماء وقهوة أو شاي بدون سكر وبدون حليب فقط.</p>
+      <div id="meal2Ings"></div>
+      <div class="totBar" id="meal2Tot"></div>
+      <div class="rowBtns">
+        <button class="btn btnP btnSm" data-confirm="2">أكلتها كما هي ✓</button>
+        <button class="btn btnS btnSm" data-confirm-custom="2">اعتماد بالمقادير المعدّلة</button>
+      </div>
+      <div id="meal2State"></div>
+    </div>
+
+    <div class="card">
+      <h2>📊 ميزانية يومك — تُحسب تلقائيًا</h2>
+      <div id="dayBudget"></div>
+    </div>
+
+    <div class="card">
+      <h2>💊 مكمل اليوم + سطر حالتك</h2>
+      <div class="rowBtns">
+        <button class="btn btnS btnSm" id="btnCreatine">كرياتين ٥غ — أخذته اليوم</button>
+        <span id="creatineState" style="align-self:center"></span>
+      </div>
+      <div class="grid2" style="margin-top:12px">
+        <div class="field"><label>حالة قولونك اليوم</label>
+          <select id="inColon"><option value="">— اختر —</option><option>مرتاح تمامًا</option><option>انتفاخ خفيف</option><option>انتفاخ وغازات</option><option>ألم / إسهال</option><option>إمساك</option></select></div>
+        <div class="field"><label>مزاجك اليوم</label>
+          <select id="inMood"><option value="">— اختر —</option><option>ممتاز 😄</option><option>جيد 🙂</option><option>عادي 😐</option><option>متوتر 😟</option><option>منهار / ضغط عالٍ 😣</option></select></div>
+      </div>
+      <div class="field" style="margin-top:10px"><label>سطر واحد عن يومك (اختياري)</label><input type="text" id="inDayNote" placeholder="مثال: نوم متقطع، شغل طويل، اشتهيت حلا بعد العشا"></div>
+      <div class="rowBtns"><button class="btn btnP" id="btnSaveDay">حفظ سطر اليوم ✓</button></div>
+      <div class="note">أي صنف يهيّج قولونك: اضغط زر <b>«هيّج قولوني»</b> بجانبه في الوجبات أو أصنافك — يُسجَّل فورًا ويُستبعد من البدائل المقترحة لك.</div>
+    </div>
+  </section>
+
+  <!-- ================= الوجبات ================= -->
+  <section class="tab" id="tab-meals">
+    <div class="card">
+      <h2>👨‍🍳 تحضير الوجبة الأولى — ٩:٠٠</h2>
+      <ul class="tight">
+        <li><b>البيض (٣ حبات):</b> اسلقه ٩ دقائق أو اقلِه بلا زيت في مقلاة غير لاصقة — بدون زبدة وبدون بصل أو ثوم (مهيّجات قولون).</li>
+        <li><b>الشوفان (٥٠غ جاف):</b> ٢٠٠مل ماء ساخن، ٣ دقائق، رشة ملح خفيفة وقرفة إن حبيت.</li>
+        <li><b>الزبادي (٥٠٠غ) + الواي (٣٠غ):</b> اخلط السكوب بالزبادي مباشرة — هذه «حلواك» اليومية وعمود بروتينك.</li>
+        <li>كل بهدوء واجلس ١٠ دقائق قبل الخروج — الأكل السريع تحت ضغط يهيّج القولون.</li>
+      </ul>
+      <div class="totBar"><span class="pill">~٨١٠ سعرة</span><span class="pill">بروتين ~١٠٠غ</span><span class="pill">كربوهيدرات ~٥٣غ</span><span class="pill">دهون ~٢١غ</span><span class="pill">ألياف ~٤غ</span><span class="pill">كالسيوم ~٦٠٠مغ</span></div>
+    </div>
+    <div class="card">
+      <h2>👨‍🍳 تحضير الوجبة الثانية — ٢٢:٠٠</h2>
+      <ul class="tight">
+        <li><b>صدر الدجاج (٢٨٠غ نيئ):</b> تبّله بملح وفلفل وبابريكا وكمون (بدون خلطات بصل/ثوم جاهزة)، اشوِه أو بالفرن ٢٢٠° لمدة ٢٢–٢٥ دقيقة حتى ٧٤° داخليًا.</li>
+        <li><b>الأرز (٩٠غ جاف ← ~٢٥٠غ مطبوخ):</b> اغسله، ١٨٠مل ماء، نار هادئة ١٢ دقيقة ثم راحة ٥ دقائق مغطى.</li>
+        <li><b>الخضار المجمدة (٢٠٠غ):</b> بخار أو ميكروويف ٥ دقائق — تجنّب البروكلي والقرنبيط بكميات كبيرة أول أسبوعين لو هيّجاك، وراقب ردّ قولونك.</li>
+        <li><b>زيت الزيتون (١٥مل):</b> يُضاف بعد الطبخ على الأرز والخضار — لا يُقلى به.</li>
+        <li><b>الجبن القريش (١٠٠غ):</b> بجانب الطبق كما هو — بروتين بطيء قبل النوم.</li>
+      </ul>
+      <div class="totBar"><span class="pill">~٩٩٠ سعرة</span><span class="pill">بروتين ~٨٩غ</span><span class="pill">كربوهيدرات ~٨٥غ</span><span class="pill">دهون ~٢٥غ</span><span class="pill">ألياف ~٧غ</span><span class="pill">بوتاسيوم ~١٤٠٠مغ</span></div>
+      <div class="note"><b>مجموع اليوم: ~١٨٠٠–١٩٠٠ سعرة | بروتين ~١٩٠غ | كربوهيدرات ~١٤٠غ | دهون ~٤٦غ.</b> الأرقام تقريبية ±١٠٪ حسب العلامة التجارية — ميزان الطعام ومتوسط وزنك الأسبوعي هما الحكم.</div>
+    </div>
+    <div class="card">
+      <h2>🛒 قائمة التسوق الأسبوعية (تُحسب من الخطة)</h2>
+      <table><tr><th>الصنف</th><th>بالأسبوع</th><th>ملاحظة</th></tr>
+      <tr><td>زبادي يوناني ٠٪ بدون لاكتوز</td><td class="num">٣٫٥ كغ</td><td>٥٠٠غ × ٧</td></tr>
+      <tr><td>واي أيزوليت</td><td class="num">٢١٠غ</td><td>سكوب × ٧ — علبة ١كغ تكفي ~شهر</td></tr>
+      <tr><td>بيض</td><td class="num">٢١ حبة</td><td>علبة ١٨ + احتياط</td></tr>
+      <tr><td>شوفان</td><td class="num">٣٥٠غ</td><td>٥٠غ × ٧</td></tr>
+      <tr><td>صدر دجاج</td><td class="num">~٢ كغ</td><td>٢٨٠غ × ٧ — قسّمه وفرّزه بأكياس يومية</td></tr>
+      <tr><td>أرز أبيض</td><td class="num">٦٣٠غ جاف</td><td>٩٠غ × ٧</td></tr>
+      <tr><td>خضار مجمدة</td><td class="num">١٫٤ كغ</td><td>٢٠٠غ × ٧</td></tr>
+      <tr><td>جبن قريش</td><td class="num">٧٠٠غ</td><td>١٠٠غ × ٧</td></tr>
+      <tr><td>زيت زيتون</td><td class="num">١٠٥مل</td><td>١٥مل × ٧</td></tr>
+      <tr><td>كرياتين مونوهيدرات</td><td class="num">٣٥غ</td><td>٥غ × ٧</td></tr></table>
+      <div class="note">أرخص بروتين عندك: صدر الدجاج والبيض (~٦٫٥$ لكل ١٠٠غ بروتين) ثم التونة والزبادي والجبن القريش. Costco Gold Star ‏(~٦٥$/سنة) يعوّض نفسه خلال شهر–شهرين من مشتريات هذه القائمة.</div>
+    </div>
+    <div class="card">
+      <h2>🔄 بدائل محسوبة — لو هيّجك مكوّن</h2>
+      <table><tr><th>المكوّن</th><th>البديل بنفس البروتين تقريبًا</th><th>تنبيه قولون</th></tr>
+      <tr><td>زبادي يوناني ٥٠٠غ (~٥٠غ بروتين)</td><td>جبن قريش ٤٠٠غ، أو سكوبا واي إضافيان + ٢٥٠غ زبادي</td><td>القريش فيه لاكتوز قليل — راقبه</td></tr>
+      <tr><td>٣ بيضات (~١٨غ بروتين)</td><td>بياض ٥ بيضات + حبة كاملة، أو تونة ١٢٠غ</td><td>الصفار الكامل قد يهيّج البعض بكميات كبيرة</td></tr>
+      <tr><td>صدر دجاج ٢٨٠غ (~٦٥غ بروتين)</td><td>ديك رومي ٢٨٠غ، أو سمك أبيض ٣٢٠غ، أو تونة ٢٦٠غ</td><td>السمك المقلي الجاهز ممنوع — دهون ومهيّجات</td></tr>
+      <tr><td>أرز ٩٠غ جاف (~٧٣غ كربوهيدرات)</td><td>بطاطس مسلوقة ٣٥٠غ، أو كسكس ٨٥غ جاف</td><td>البطاطس ألطف على القولون من الكسكس (قمح)</td></tr>
+      <tr><td>خضار مجمدة ٢٠٠غ</td><td>كوسا وجزر وفاصوليا خضراء مطهوة جيدًا</td><td>تجنّب البصل والثوم والملفوف والقرنبيط عند التهيّج</td></tr></table>
+      <div id="irritList"></div>
+    </div>
+  </section>
+
+  <!-- ================= أصنافي ================= -->
+  <section class="tab" id="tab-items">
+    <div class="card">
+      <h2>📷 أضف صنفًا أو وجبة — بأي طريقة</h2>
+      <p class="sub">امسح الباركود، أو صوّر الملصق الغذائي، أو صوّر وجبة جاهزة — حدّد الكمية بالغرام (أو قدّرها من الصورة) والنظام يحسب قيمة <b>كميتك أنت</b> كاملة ويعرض أثرها على يومك وأسبوعك وشهرك <b>قبل</b> الاعتماد.</p>
+      <div class="rowBtns">
+        <button class="btn btnP btnSm" id="btnScan">📸 مسح باركود بالكاميرا</button>
+        <button class="btn btnS btnSm" id="btnStopScan" style="display:none">إيقاف الكاميرا</button>
+      </div>
+      <video id="cam" class="hidden" playsinline muted></video>
+      <div class="grid2" style="margin-top:10px">
+        <div class="field"><label>أو اكتب رقم الباركود يدويًا</label><input type="text" inputmode="numeric" id="inBarcode" aria-label="رقم الباركود" placeholder="مثال 3017620422003"></div>
+        <div class="field"><label>&nbsp;</label><button class="btn btnS" id="btnFetchBarcode">جلب بياناته الغذائية</button></div>
+      </div>
+      <div id="barcodeMsg"></div>
+      <div class="grid2" style="margin-top:6px">
+        <div class="field"><label>📷 صورة الملصق الغذائي</label><input type="file" id="fileLabel" accept="image/*"></div>
+        <div class="field"><label>🍽️ صورة وجبة جاهزة (تقدير ذكي)</label><input type="file" id="fileMeal" accept="image/*"></div>
+      </div>
+      <img id="photoPrev" class="prev hidden" alt="معاينة الصورة المختارة">
+      <p class="sub" id="photoHint"></p>
+    </div>
+
+    <div class="card">
+      <h2>🧮 بيانات الصنف وقيمته لكميتك</h2>
+      <div class="grid2">
+        <div class="field"><label>اسم الصنف / الوجبة</label><input type="text" id="itName" aria-label="اسم الصنف" placeholder="مثال: تونة بالماء"></div>
+        <div class="field"><label>الكمية التي ستأكلها (غ)</label><input type="number" inputmode="decimal" id="itQty" aria-label="الكمية بالغرام" value="100"></div>
+      </div>
+      <p class="sub" style="margin-top:8px">القيم التالية <b>لكل ١٠٠غ</b> — تُعبَّأ تلقائيًا من الباركود، أو اكتبها من الملصق:</p>
+      <div class="grid3">
+        <div class="field"><label>سعرات /١٠٠غ</label><input type="number" inputmode="decimal" id="itKcal" placeholder="0"></div>
+        <div class="field"><label>بروتين غ/١٠٠غ</label><input type="number" inputmode="decimal" id="itPro" placeholder="0"></div>
+        <div class="field"><label>كربوهيدرات غ/١٠٠غ</label><input type="number" inputmode="decimal" id="itCarb" placeholder="0"></div>
+        <div class="field"><label>دهون غ/١٠٠غ</label><input type="number" inputmode="decimal" id="itFat" placeholder="0"></div>
+        <div class="field"><label>ألياف غ/١٠٠غ</label><input type="number" inputmode="decimal" id="itFib" placeholder="0"></div>
+        <div class="field"><label>صوديوم مغ/١٠٠غ</label><input type="number" inputmode="decimal" id="itSod" placeholder="0"></div>
+      </div>
+      <div class="field" style="margin-top:8px"><label>مكونات / ملاحظات (لكشف مهيّجات القولون: لاكتوز، حليب، بصل، ثوم، سوربيتول…)</label><input type="text" id="itIngs" placeholder="مثال: حليب، سكر، نكهة"></div>
+      <div id="itemImpact"></div>
+      <div class="rowBtns">
+        <button class="btn btnS btnSm" id="btnPreviewItem">معاينة الأثر على خطتي</button>
+        <button class="btn btnP btnSm" id="btnAddItem">اعتماد وإضافة ليومي + حفظه بمكتبتي ✓</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>📚 مكتبة أصنافي</h2>
+      <div id="myItems"><p class="sub">فارغة — أول صنف تضيفه يظهر هنا ويُعاد بلمسة واحدة.</p></div>
+    </div>
+    <div class="card">
+      <h2>➕ أصناف اليوم المضافة</h2>
+      <div id="todayExtras"><p class="sub">لا إضافات اليوم بعد.</p></div>
+    </div>
+  </section>
+
+  <!-- ================= التدريب ================= -->
+  <section class="tab" id="tab-train">
+    <div class="card">
+      <h2>🏋️ برنامجك — دمبلز + بنش فقط</h2>
+      <p class="sub">٣ جلسات أسبوعيًا (السبت والاثنين والأربعاء) بالتناوب أ-ب-أ ثم ب-أ-ب، ٢٥–٣٠ دقيقة، قبل الوجبة الثانية أو بعدها بساعة. راحة ٦٠–٩٠ ثانية بين المجموعات. قاعدة التصعيد: أكملت كل العدات أسبوعين متتاليين بنفس الوزن؟ زد ٥ أرطال. أوزانك الأخيرة تُحمَّل تلقائيًا بكل تمرين.</p>
+      <div class="rowBtns">
+        <button class="btn btnP btnSm" id="btnDayA">اليوم: جلسة (أ)</button>
+        <button class="btn btnS btnSm" id="btnDayB">اليوم: جلسة (ب)</button>
+      </div>
+      <div id="workoutBox"></div>
+      <div class="rowBtns"><button class="btn btnP" id="btnSaveWorkout">حفظ جلسة اليوم ✓</button></div>
+      <div id="workoutMsg"></div>
+    </div>
+    <div class="card">
+      <h2>📈 سجل تصاعد أوزانك</h2>
+      <div id="liftHistory"><p class="sub">يظهر بعد أول جلسة محفوظة — القوة تطلع = العضل يرجع.</p></div>
+    </div>
+  </section>
+
+  <!-- ================= النفسية ================= -->
+  <section class="tab" id="tab-mind">
+    <div class="card">
+      <h2>🧠 صحتك النفسية — ركن الطبيب الثالث</h2>
+      <p class="sub">نومك ومزاجك وتوترك جزء من العلاج لا زينة: الضغط الطويل هو أصل تدهور أكلك تاريخيًا، ومعالجته تحمي الخطة كلها.</p>
+      <div class="field" style="margin-top:8px"><label>ساعات نوم الليلة الماضية: <b id="sleepVal">7</b> ساعة</label><input type="range" id="inSleep" min="3" max="11" step="0.5" value="7"></div>
+      <div class="field"><label>مستوى التوتر الآن: <b id="stressVal">5</b>/١٠</label><input type="range" id="inStress" min="0" max="10" step="1" value="5"></div>
+      <label style="font-size:12.5px;font-weight:800;color:#0369a1">مزاجك الآن</label>
+      <div class="moodRow" id="moodRow">
+        <button data-mood="ممتاز">😄</button><button data-mood="جيد">🙂</button><button data-mood="عادي">😐</button><button data-mood="متوتر">😟</button><button data-mood="ضغط عالٍ">😣</button>
+      </div>
+      <div class="rowBtns"><button class="btn btnP" id="btnSaveMind">حفظ حالة اليوم ✓</button></div>
+      <div id="mindMsg"></div>
+    </div>
+    <div class="card">
+      <h2>🛑 بروتوكول الأكل تحت الضغط — عند الاشتهاء القوي</h2>
+      <ul class="tight">
+        <li><b>١ — سمِّ الشعور:</b> «أنا متوتر، لست جائعًا» — الجوع الحقيقي يأتي تدريجيًا، اشتهاء الضغط يأتي فجأة وبصنف محدد.</li>
+        <li><b>٢ — اشرب ٥٠٠مل ماء</b> وانتظر ١٥ دقيقة بمؤقّت. أغلب موجات الاشتهاء تموت قبل انتهائه.</li>
+        <li><b>٣ — امشِ ١٠ دقائق</b> حول البيت أو انزل واصعد الدرج — الحركة تخفض الكورتيزول فورًا.</li>
+        <li><b>٤ — ما زال قائمًا؟</b> كُل من خطتك: زبادي + واي، أو بيضة مسلوقة — بروتينك جاهز بالثلاجة دائمًا لهذه اللحظة.</li>
+        <li><b>٥ — سجّلها هنا بسطر</b> (بقسم اليوم): كل مرة تنتصر فيها تُبنى عادة، وكل مرة تنزلق تُسجَّل بلا جلد ذات — البيانات تعلّمنا النمط.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>🌙 روتين التهدئة الليلي — بعد الوجبة الثانية</h2>
+      <ul class="tight">
+        <li>٢٢:٣٠ — آخر قهوة كانت قبل ١٤:٠٠ أصلًا؛ من الآن شاي أعشاب أو ماء فقط.</li>
+        <li>٢٣:٠٠ — أغلق أخبار المال والديون والهاتف بوضع «عدم الإزعاج».</li>
+        <li>٢٣:١٥ — دش دافئ + إضاءة خافتة؛ المغنيسيوم الجليسينات (إن اعتمدته) يكون هنا.</li>
+        <li>٢٣:٣٠ — تنفس ٤-٤-٦ خمس دورات: شهيق ٤ ثوانٍ، حبس ٤، زفير ٦ — يخفض نبضك ويجهّز قولونك لنوم هادئ.</li>
+        <li>٠٠:٣٠ — نوم مستهدف: ٧ ساعات نوم = هرمونات جوع أهدأ واشتهاء أقل غدًا.</li>
+      </ul>
+      <div id="mindSupport"></div>
+    </div>
+  </section>
+
+  <!-- ================= التقدم ================= -->
+  <section class="tab" id="tab-progress">
+    <div class="card">
+      <h2>🎯 رحلتك إلى دهون ١٠٪ — برنامج ٧ أشهر</h2>
+      <div id="goalBox"><p class="sub">أدخل وزنك وخصرك الأول بقسم «اليوم» — يُحسب تاريخ وصولك المتوقع من أرقامك أنت، لا من أرقام افتراضية.</p></div>
+      <div id="phasesBox"></div>
+    </div>
+    <div class="card">
+      <h2>📉 منحنى وزنك — متوسط ٧ أيام هو الحكم</h2>
+      <div id="chartBox"><p class="sub">يُرسم بعد أول وزنين مسجلين.</p></div>
+      <div class="grid3" id="progKpis" style="margin-top:10px"></div>
+    </div>
+    <div class="card">
+      <h2>🔥 حرقك اليومي التقديري وأسبابه</h2>
+      <div id="burnBox"><p class="sub">يُحسب بعد أول وزن: معدل أيضك الأساسي × نشاطك (قيادة وجلوس طويل + خطواتك + جلسة التدريب إن وجدت).</p></div>
+    </div>
+    <div class="card">
+      <h2>📋 تقاريرك — يومي / أسبوعي / شهري / مرحلي</h2>
+      <div id="reportsBox"><p class="sub">تتولد تلقائيًا من سجلاتك: دهون نزلت، عضلات زادت، سعرات أكلتها، التزامك، ومقارنتك بجدول توقعات الخطة.</p></div>
+    </div>
+    <div class="card">
+      <h2>🤖 مدربك الذكي — اقتراحات بقواعد الخطة الثابتة فقط</h2>
+      <div id="coachBox"><p class="sub">لا ارتجال: القواعد مأخوذة من خطتك المكتوبة حرفيًا.</p></div>
+      <div class="note"><b>جدول التوقعات المرجعي (من الخطة):</b> دهون −٠٫٤ إلى −٠٫٧ كغ/أسبوع | −١٫٧ إلى −٣ كغ/شهر | −٥ إلى −٨ كغ في ١٢ أسبوعًا — و٧٥–٨٥٪ من كل كيلو تنزله دهون بفضل البروتين العالي والمقاومة. عضلات: +٠٫٣ إلى +٠٫٦ كغ/شهر أول ٣ أشهر (استرجاع عضل سابق)، ثم +٠٫١ إلى +٠٫٣ كغ/شهر ما دمت بعجز سعرات.</div>
+    </div>
+  </section>
+
+  <!-- ================= المكملات ================= -->
+  <section class="tab" id="tab-supp">
+    <div class="card">
+      <h2>💊 مكملاتك — أحكام الخطة النهائية</h2>
+      <table><tr><th>المكمل</th><th>الحكم</th><th>التفصيل</th></tr>
+      <tr><td><b>واي أيزوليت</b></td><td><span class="pill pillOk">أساسي — اشترِه</span></td><td>٣٠غ يوميًا داخل الوجبة الأولى. أيزوليت فقط: لاكتوز شبه معدوم، ألطف على قولونك.</td></tr>
+      <tr><td><b>كرياتين مونوهيدرات</b></td><td><span class="pill pillOk">أساسي — اشترِه</span></td><td>٥غ يوميًا بأي وقت، يذوب بأي مشروب. أهم مكمل عضلات مثبت بعد البروتين، ~٠٫٣٠$/يوم.</td></tr>
+      <tr><td><b>مغنيسيوم جليسينات</b></td><td><span class="pill pillWarn">اختياري بحذر</span></td><td>قبل النوم لنوم أعمق. يليّن البطن — ابدأ بنصف جرعة وراقب قولونك أسبوعًا.</td></tr>
+      <tr><td><b>فيتامين D</b></td><td><span class="pill pillWarn">بالتحليل فقط</span></td><td>مونتريال + شتاء + قيادة بلا شمس = نقص شبه مؤكد، لكن الجرعة تُقرر بعد التحليل لا قبله.</td></tr>
+      <tr><td><b>الزنك</b></td><td><span class="pill pillWarn">بالتحليل فقط</span></td><td>أكلك يغطي أغلبه، وجرعاته العالية الطويلة تُنقص النحاس — لا يؤخذ عبثًا.</td></tr>
+      <tr><td><b>النحاس</b></td><td><span class="pill pillBad">ممنوع كمكمل</span></td><td>نقصه نادر ولا يُؤخذ منفردًا أبدًا تقريبًا.</td></tr>
+      <tr><td><b>الأشواغاندا</b></td><td><span class="pill pillBad">لا تشترِها</span></td><td>أدلة ضعيفة وتتعارض مع أدوية وغدة درقية — فلوسها على الأكل أنفع لميزانيتك.</td></tr></table>
+    </div>
+    <div class="card">
+      <h2>🗄️ مخزون مكملات بيتك — بانتظار المراجعة</h2>
+      <p class="sub">لا تأخذ من مكملاتك القديمة شيئًا الآن — غالبها من سنة أو سنتين وقد يكون منتهيًا. صوّر كل علبة وأضفها هنا بحالتها، والحكم النهائي (يُستخدم/يُرمى) يأتي بعد مراجعة الصور وتواريخ الانتهاء.</p>
+      <div class="grid2">
+        <div class="field"><label>اسم المكمل</label><input type="text" id="supName" placeholder="مثال: Zinc 50mg"></div>
+        <div class="field"><label>تاريخ الانتهاء</label><input type="month" id="supExp"></div>
+      </div>
+      <div class="grid2" style="margin-top:8px">
+        <div class="field"><label>الكمية المتبقية</label><input type="text" id="supQty" placeholder="مثال: نصف علبة"></div>
+        <div class="field"><label>صورة العلبة وملصقها</label><input type="file" id="supPhoto" accept="image/*"></div>
+      </div>
+      <img id="supPrev" class="prev hidden" alt="معاينة صورة المكمل">
+      <div class="rowBtns"><button class="btn btnP" id="btnAddSup">إضافة للمخزون — حالة: بانتظار المراجعة ⏳</button></div>
+      <div id="supList" style="margin-top:10px"></div>
+    </div>
+  </section>
+
+  <p class="foot">هذه الخطة إرشاد عام مبني على وثيقة خطتك — ليست تشخيصًا طبيًا. قبل تثبيت البروتين العالي والكرياتين نهائيًا: تحليل وظائف كلى كما نصّت خطتك. أي أعراض قولون حادة أو مستمرة راجع طبيبك. بياناتك محفوظة على متصفح هذا الجهاز فقط.</p>
+</div>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="today" class="on"><span class="ic">🏠</span>اليوم</button>
+  <button data-tab="meals"><span class="ic">🍽️</span>الوجبات</button>
+  <button data-tab="items"><span class="ic">📷</span>أصنافي</button>
+  <button data-tab="train"><span class="ic">🏋️</span>التدريب</button>
+  <button data-tab="mind"><span class="ic">🧠</span>النفسية</button>
+  <button data-tab="progress"><span class="ic">📈</span>التقدم</button>
+  <button data-tab="supp"><span class="ic">💊</span>المكملات</button>
+</nav>
+
+<script>
+"use strict";
+/* ============ الثوابت: الخطة ============ */
+var MEALS = {
+ 1:{title:"الوجبة الأولى", time:"09:00", ings:[
+   {id:"yog", name:"زبادي يوناني ٠٪ بدون لاكتوز", unit:"غ", qty:500, per100:{kcal:59,pro:10,carb:3.6,fat:0.2}, note:"~٥٠غ بروتين"},
+   {id:"whey", name:"واي أيزوليت (سكوب)", unit:"غ", qty:30, per100:{kcal:367,pro:83,carb:3,fat:1}, note:"~٢٥غ بروتين"},
+   {id:"egg", name:"بيض (٣ حبات ≈ ١٥٠غ)", unit:"غ", qty:150, per100:{kcal:143,pro:12.5,carb:1.1,fat:9.5}, note:"~١٨غ بروتين"},
+   {id:"oat", name:"شوفان جاف", unit:"غ", qty:50, per100:{kcal:389,pro:13,carb:66,fat:7}, note:"~٦غ بروتين"}]},
+ 2:{title:"الوجبة الثانية", time:"22:00", ings:[
+   {id:"chk", name:"صدر دجاج نيئ", unit:"غ", qty:280, per100:{kcal:120,pro:23.5,carb:0,fat:2}, note:"~٦٥غ بروتين"},
+   {id:"rice", name:"أرز أبيض جاف (← ~٢٥٠غ مطبوخ)", unit:"غ", qty:90, per100:{kcal:365,pro:6.7,carb:80,fat:0.7}, note:"~٦غ بروتين"},
+   {id:"veg", name:"خضار مجمدة", unit:"غ", qty:200, per100:{kcal:45,pro:2.5,carb:5,fat:0.4}, note:"~٥غ بروتين"},
+   {id:"cot", name:"جبن قريش", unit:"غ", qty:100, per100:{kcal:98,pro:12,carb:3.4,fat:4.3}, note:"~١٢غ بروتين"},
+   {id:"oil", name:"زيت زيتون (ملعقة كبيرة)", unit:"مل", qty:15, per100:{kcal:900,pro:0,carb:0,fat:100}, note:"دهون ١٣٫٥غ"}]}
+};
+var TARGET = {kcal:1850, pro:190};
+var EXERCISES = {
+ A:[{id:"bench",name:"ضغط صدر على البنش",sets:3,reps:"٨–١٢",svg:"bench"},
+    {id:"row",name:"سحب بذراع واحدة (يد على البنش)",sets:3,reps:"١٠–١٢ / جهة",svg:"row"},
+    {id:"squat",name:"سكوات بالدمبل على الصدر",sets:3,reps:"١٢–١٥",svg:"squat"},
+    {id:"rdl",name:"رفعة رومانية بالدمبلز",sets:3,reps:"١٠–١٢",svg:"rdl"}],
+ B:[{id:"ohp",name:"ضغط أكتاف جالسًا على البنش",sets:3,reps:"٨–١٢",svg:"ohp"},
+    {id:"curl",name:"ثني بايسبس بالدمبلز",sets:2,reps:"١٢–١٥",svg:"curl"},
+    {id:"tri",name:"مد ترايسبس فوق الرأس",sets:2,reps:"١٢–١٥",svg:"tri"},
+    {id:"bulg",name:"سكوات بلغاري (رجل خلفية على البنش)",sets:3,reps:"١٠ / رجل",svg:"bulg"}]
+};
+function svgFor(k){
+ var s='<svg viewBox="0 0 100 100" width="92" height="92" aria-hidden="true"><rect width="100" height="100" fill="#f0f9ff"/>';
+ var body='<circle cx="50" cy="24" r="8" fill="#0284c7"/><path d="M50 32 L50 58 M50 40 L32 50 M50 40 L68 50 M50 58 L38 84 M50 58 L62 84" stroke="#0369a1" stroke-width="5" fill="none" stroke-linecap="round"/>';
+ var bench='<rect x="14" y="62" width="72" height="7" rx="3" fill="#7dd3fc"/><rect x="24" y="69" width="6" height="16" fill="#38bdf8"/><rect x="70" y="69" width="6" height="16" fill="#38bdf8"/>';
+ var db=function(x,y){return '<rect x="'+(x-7)+'" y="'+(y-10)+'" width="5" height="20" rx="2" fill="#0c4a6e"/><rect x="'+(x+2)+'" y="'+(y-10)+'" width="5" height="20" rx="2" fill="#0c4a6e"/><rect x="'+(x-2)+'" y="'+(y-2)+'" width="4" height="4" fill="#0c4a6e"/>';};
+ if(k==="bench"){ s+='<rect x="14" y="55" width="72" height="7" rx="3" fill="#7dd3fc"/><circle cx="24" cy="48" r="7" fill="#0284c7"/><path d="M30 52 L74 52 M74 52 L74 34" stroke="#0369a1" stroke-width="5" stroke-linecap="round"/>'+db(74,24)+'<path d="M30 56 L44 74 M86 56 L74 74" stroke="#0369a1" stroke-width="5" stroke-linecap="round"/>'; }
+ else if(k==="row"){ s+=bench+'<circle cx="34" cy="34" r="8" fill="#0284c7"/><path d="M40 40 L66 52 M40 44 L58 60 M66 52 L66 74" stroke="#0369a1" stroke-width="5" fill="none" stroke-linecap="round"/>'+db(66,84); }
+ else if(k==="squat"){ s+=body+db(30,46)+db(70,46); }
+ else if(k==="rdl"){ s+='<circle cx="38" cy="30" r="8" fill="#0284c7"/><path d="M44 36 L72 48 M46 40 L40 62 M72 48 L78 84 M40 62 L34 84 M50 44 L66 62" stroke="#0369a1" stroke-width="5" fill="none" stroke-linecap="round"/>'+db(64,72); }
+ else if(k==="ohp"){ s+=bench+'<circle cx="50" cy="26" r="8" fill="#0284c7"/><path d="M50 34 L50 56 M50 40 L34 24 M50 40 L66 24 M50 56 L40 66 M50 56 L60 66" stroke="#0369a1" stroke-width="5" fill="none" stroke-linecap="round"/>'+db(32,16)+db(68,16); }
+ else if(k==="curl"){ s+=body+db(30,58)+db(70,58); }
+ else if(k==="tri"){ s+='<circle cx="50" cy="22" r="8" fill="#0284c7"/><path d="M50 30 L50 58 M50 36 L38 22 M50 36 L62 22 M50 58 L38 84 M50 58 L62 84" stroke="#0369a1" stroke-width="5" fill="none" stroke-linecap="round"/>'+db(50,10); }
+ else if(k==="bulg"){ s+=bench+body.replace('M50 58 L62 84','M50 58 L80 64'); }
+ return s+"</svg>";
+}
+var IRRITANTS=[{k:["لاكتوز","حليب","lactose","milk"],msg:"يحتوي لاكتوز/حليب — مهيّج محتمل لقولونك، وخطتك مبنية على منتجات بدون لاكتوز."},
+ {k:["بصل","ثوم","onion","garlic"],msg:"يحتوي بصل/ثوم أو خلطتهما — من أشهر مهيّجات القولون العصبي."},
+ {k:["سوربيتول","مانيتول","إكسيليتول","sorbitol","mannitol","xylitol","مالتيتول"],msg:"يحتوي محليات كحولية — تسحب الماء للأمعاء وتهيّج القولون غالبًا."},
+ {k:["قمح","جلوتين","wheat"],msg:"يحتوي قمح — راقب ردّ قولونك معه وسجّله."}];
+/* ============ الحالة والتخزين ============ */
+var KEY="nutrition_coach_public_v1";
+var S;
+try{ S=JSON.parse(localStorage.getItem(KEY))||null; }catch(e){ S=null; }
+if(!S||typeof S!=="object") S={};
+S.days=S.days||{}; S.items=S.items||[]; S.supps=S.supps||[]; S.lifts=S.lifts||{}; S.profile=S.profile||{height:170,age:44};
+S.irritants=S.irritants||[];
+function save(){ try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){ toast("تنبيه: مساحة المتصفح ممتلئة"); } }
+function todayKey(d){ d=d||new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function day(k){ k=k||todayKey(); if(!S.days[k]) S.days[k]={meals:{},extras:[],creatine:false}; if(!S.days[k].meals)S.days[k].meals={}; if(!S.days[k].extras)S.days[k].extras=[]; return S.days[k]; }
+function toast(m){ var t=document.getElementById("toast"); t.textContent=m; t.classList.add("show"); setTimeout(function(){t.classList.remove("show");},2400); }
+function fmt(n,d){ if(n==null||isNaN(n)) return "—"; return Number(n).toFixed(d==null?0:d).replace(".", "٫"); }
+function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function sortedDayKeys(){ return Object.keys(S.days).filter(function(k){return S.days[k].weight;}).sort(); }
+/* ============ التنقل ============ */
+document.getElementById("tabs").addEventListener("click",function(e){
+ var b=e.target.closest("button[data-tab]"); if(!b) return;
+ document.querySelectorAll("nav.tabs button").forEach(function(x){x.classList.toggle("on",x===b);});
+ document.querySelectorAll("section.tab").forEach(function(x){x.classList.toggle("on",x.id==="tab-"+b.dataset.tab);});
+ window.scrollTo({top:0});
+ renderAll();
+});
+/* ============ الوجبات بقسم اليوم ============ */
+function mealTotals(m, qtys){
+ var t={kcal:0,pro:0,carb:0,fat:0};
+ m.ings.forEach(function(ing,i){ var q=qtys?qtys[i]:ing.qty; var f=q/100; t.kcal+=ing.per100.kcal*f; t.pro+=ing.per100.pro*f; t.carb+=ing.per100.carb*f; t.fat+=ing.per100.fat*f; });
+ return t;
+}
+function renderMeal(n){
+ var m=MEALS[n], box=document.getElementById("meal"+n+"Ings"), tot=document.getElementById("meal"+n+"Tot");
+ var d=day(); var saved=d.meals[n];
+ var html="";
+ m.ings.forEach(function(ing,i){
+   var q=saved&&saved.qtys?saved.qtys[i]:ing.qty;
+   var irr=S.irritants.indexOf(ing.id)>=0;
+   html+='<div class="ingRow"><div class="nm">'+ing.name+'<small>'+ing.note+(irr?' · ⚠️ سجّلته مهيّجًا لقولونك':"")+'</small></div>'
+     +'<input type="number" inputmode="decimal" data-meal="'+n+'" data-idx="'+i+'" value="'+q+'" aria-label="كمية '+ing.name+'">'
+     +'<span style="font-weight:700;color:#0369a1">'+ing.unit+'</span>'
+     +'<button class="btn btnW btnSm" data-irrit="'+ing.id+'" title="هيّج قولوني">هيّج قولوني</button></div>';
+ });
+ box.innerHTML=html;
+ var t=mealTotals(m, m.ings.map(function(ing,i){ var el=box.querySelector('[data-idx="'+i+'"]'); return el?parseFloat(el.value)||0:ing.qty; }));
+ tot.innerHTML='<span class="pill">🔥 '+fmt(t.kcal)+' سعرة</span><span class="pill">🥩 بروتين '+fmt(t.pro)+'غ</span><span class="pill">🍚 كربوهيدرات '+fmt(t.carb)+'غ</span><span class="pill">🫒 دهون '+fmt(t.fat)+'غ</span>';
+ var st=document.getElementById("meal"+n+"State");
+ if(saved) st.innerHTML='<div class="okBox">✓ اعتمدت هذه الوجبة اليوم ('+(saved.asIs?"كما هي بالمقادير الأصلية":"بمقادير معدّلة")+') — '+fmt(mealTotals(m,saved.qtys).kcal)+' سعرة.</div>'; else st.innerHTML="";
+}
+document.addEventListener("input",function(e){
+ if(e.target.matches("[data-meal]")){ var n=e.target.dataset.meal; renderMealTotOnly(n); }
+});
+function renderMealTotOnly(n){
+ var m=MEALS[n], box=document.getElementById("meal"+n+"Ings");
+ var qs=m.ings.map(function(ing,i){ var el=box.querySelector('[data-idx="'+i+'"]'); return el?parseFloat(el.value)||0:ing.qty; });
+ var t=mealTotals(m,qs);
+ document.getElementById("meal"+n+"Tot").innerHTML='<span class="pill">🔥 '+fmt(t.kcal)+' سعرة</span><span class="pill">🥩 بروتين '+fmt(t.pro)+'غ</span><span class="pill">🍚 كربوهيدرات '+fmt(t.carb)+'غ</span><span class="pill">🫒 دهون '+fmt(t.fat)+'غ</span>';
+}
+document.addEventListener("click",function(e){
+ var c=e.target.closest("[data-confirm],[data-confirm-custom]");
+ if(c){
+   var n=c.dataset.confirm||c.dataset.confirmCustom; var asIs=!!c.dataset.confirm; var m=MEALS[n];
+   var box=document.getElementById("meal"+n+"Ings");
+   var qs=m.ings.map(function(ing,i){ if(asIs) return ing.qty; var el=box.querySelector('[data-idx="'+i+'"]'); return el?parseFloat(el.value)||0:ing.qty; });
+   day().meals[n]={qtys:qs,asIs:asIs}; save(); renderMeal(n); renderBudget(); toast("اعتمدت "+m.title+" ✓");
+ }
+ var ir=e.target.closest("[data-irrit]");
+ if(ir){ var id=ir.dataset.irrit; if(S.irritants.indexOf(id)<0){ S.irritants.push(id); save(); toast("سُجّل مهيّجًا لقولونك وسيُستبعد من بدائلك"); renderAll(); } }
+});
+/* ============ القياسات ============ */
+document.getElementById("btnSaveMeas").addEventListener("click",function(){
+ var w=parseFloat(document.getElementById("inWeight").value);
+ var wa=parseFloat(document.getElementById("inWaist").value);
+ var st=parseInt(document.getElementById("inSteps").value,10);
+ var h=parseFloat(document.getElementById("inHeight").value), ag=parseInt(document.getElementById("inAge").value,10);
+ if(h) S.profile.height=h; if(ag) S.profile.age=ag;
+ var d=day(); var changed=false;
+ if(w>30&&w<400){ d.weight=w; changed=true; }
+ if(wa>40&&wa<250){ d.waist=wa; changed=true; }
+ if(st>=0){ d.steps=st; changed=true; }
+ save();
+ document.getElementById("measMsg").innerHTML= changed? '<div class="okBox">✓ حُفظت قياسات اليوم — كل حسابات التقدم والحرق تحدّثت تلقائيًا.</div>' : '<div class="warnBox">أدخل وزنًا أو خصرًا أو خطوات على الأقل.</div>';
+ renderAll();
+});
+document.getElementById("btnCreatine").addEventListener("click",function(){
+ var d=day(); d.creatine=!d.creatine; save(); renderBudget(); toast(d.creatine?"أخذت الكرياتين ✓":"أُلغي تسجيل الكرياتين");
+});
+document.getElementById("btnSaveDay").addEventListener("click",function(){
+ var d=day();
+ d.colon=document.getElementById("inColon").value; d.moodTxt=document.getElementById("inMood").value; d.note=document.getElementById("inDayNote").value;
+ save(); toast("حُفظ سطر يومك ✓"); renderAll();
+});
+/* ============ ميزانية اليوم ============ */
+function dayConsumed(k){
+ var d=S.days[k||todayKey()]; if(!d) return {kcal:0,pro:0,carb:0,fat:0};
+ var t={kcal:0,pro:0,carb:0,fat:0};
+ [1,2].forEach(function(n){ if(d.meals&&d.meals[n]){ var mt=mealTotals(MEALS[n],d.meals[n].qtys); t.kcal+=mt.kcal;t.pro+=mt.pro;t.carb+=mt.carb;t.fat+=mt.fat; } });
+ (d.extras||[]).forEach(function(x){ t.kcal+=x.kcal;t.pro+=x.pro;t.carb+=x.carb;t.fat+=x.fat; });
+ return t;
+}
+function renderBudget(){
+ var c=dayConsumed(); var d=day();
+ var pctK=Math.min(100,c.kcal/TARGET.kcal*100), pctP=Math.min(100,c.pro/TARGET.pro*100);
+ document.getElementById("dayBudget").innerHTML=
+  '<div class="sub" style="margin-top:0">السعرات: <b>'+fmt(c.kcal)+' / '+TARGET.kcal+'</b> — تبقّى لك '+fmt(Math.max(0,TARGET.kcal-c.kcal))+' سعرة</div><div class="bar"><i style="width:'+pctK+'%"></i></div>'
+  +'<div class="sub">البروتين: <b>'+fmt(c.pro)+' / '+TARGET.pro+'غ</b> — تبقّى '+fmt(Math.max(0,TARGET.pro-c.pro))+'غ</div><div class="bar"><i style="width:'+pctP+'%"></i></div>'
+  +'<div class="totBar"><span class="pill">كربوهيدرات '+fmt(c.carb)+'غ</span><span class="pill">دهون '+fmt(c.fat)+'غ</span><span class="pill">إضافات اليوم: '+((d.extras||[]).length)+'</span><span class="pill '+(d.creatine?"pillOk":"")+'">كرياتين: '+(d.creatine?"أُخذ ✓":"لم يُسجَّل بعد")+'</span></div>'
+  +(c.kcal>TARGET.kcal?'<div class="warnBox">تجاوزت ميزانية اليوم بـ'+fmt(c.kcal-TARGET.kcal)+' سعرة — لا تعوّض بالتجويع غدًا؛ ارجع للخطة كما هي، فالمتوسط الأسبوعي هو الحكم.</div>':"");
+ document.getElementById("creatineState").innerHTML= d.creatine? '<span class="pill pillOk">أُخذ اليوم ✓</span>':'<span class="pill">لم يؤخذ بعد</span>';
+}
+/* ============ أصنافي: باركود وصور ============ */
+var stream=null;
+document.getElementById("btnScan").addEventListener("click",async function(){
+ var vid=document.getElementById("cam"), msg=document.getElementById("barcodeMsg");
+ if(!("BarcodeDetector" in window)){ msg.innerHTML='<div class="warnBox">متصفحك لا يدعم مسح الباركود مباشرة — اكتب الرقم يدويًا بالأسفل وسيُجلب غذاؤه تلقائيًا.</div>'; return; }
+ try{
+   stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}});
+   vid.srcObject=stream; vid.classList.remove("hidden"); await vid.play();
+   document.getElementById("btnStopScan").style.display="";
+   var det=new BarcodeDetector({formats:["ean_13","ean_8","upc_a","upc_e","code_128"]});
+   var tick=async function(){
+     if(!stream) return;
+     try{ var codes=await det.detect(vid); if(codes&&codes.length){ document.getElementById("inBarcode").value=codes[0].rawValue; stopScan(); fetchBarcode(codes[0].rawValue); return; } }catch(e){}
+     requestAnimationFrame(tick);
+   }; tick();
+ }catch(e){ msg.innerHTML='<div class="warnBox">تعذّر فتح الكاميرا — اسمح بالوصول لها أو اكتب الرقم يدويًا.</div>'; }
+});
+function stopScan(){ if(stream){ stream.getTracks().forEach(function(t){t.stop();}); stream=null; } var v=document.getElementById("cam"); v.classList.add("hidden"); document.getElementById("btnStopScan").style.display="none"; }
+document.getElementById("btnStopScan").addEventListener("click",stopScan);
+document.getElementById("btnFetchBarcode").addEventListener("click",function(){ fetchBarcode(document.getElementById("inBarcode").value.trim()); });
+function fetchBarcode(code){
+ var msg=document.getElementById("barcodeMsg");
+ if(!code){ msg.innerHTML='<div class="warnBox">اكتب رقم الباركود أولًا.</div>'; return; }
+ msg.innerHTML='<p class="sub">جارٍ جلب البيانات الغذائية الحقيقية…</p>';
+ fetch("https://world.openfoodfacts.org/api/v2/product/"+encodeURIComponent(code)+".json")
+  .then(function(r){return r.json();})
+  .then(function(j){
+    if(!j.product||!j.product.nutriments){ msg.innerHTML='<div class="warnBox">لم تُوجد بيانات غذائية لهذا الباركود بقاعدة Open Food Facts — عبّئ القيم يدويًا من ملصق المنتج.</div>'; return; }
+    var p=j.product, n=p.nutriments;
+    document.getElementById("itName").value=(p.product_name||"صنف من باركود "+code);
+    document.getElementById("itKcal").value=Math.round(n["energy-kcal_100g"]||0);
+    document.getElementById("itPro").value=n.proteins_100g||0;
+    document.getElementById("itCarb").value=n.carbohydrates_100g||0;
+    document.getElementById("itFat").value=n.fat_100g||0;
+    document.getElementById("itFib").value=n.fiber_100g||0;
+    document.getElementById("itSod").value=Math.round((n.sodium_100g||0)*1000);
+    document.getElementById("itIngs").value=(p.ingredients_text||"").slice(0,300);
+    var safeName=String(p.product_name||code).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    msg.innerHTML='<div class="okBox">✓ جُلبت بيانات «'+safeName+'» — حدّد كميتك بالغرام وعاين الأثر قبل الاعتماد.</div>';
+    previewItem();
+  })
+  .catch(function(){ msg.innerHTML='<div class="warnBox">تعذّر الاتصال بقاعدة البيانات — عبّئ القيم من الملصق يدويًا.</div>'; });
+}
+function photoHandler(inputId, hint){
+ document.getElementById(inputId).addEventListener("change",function(){
+   var f=this.files&&this.files[0]; if(!f) return;
+   var rd=new FileReader(); rd.onload=function(){ var im=document.getElementById("photoPrev"); im.src=rd.result; im.classList.remove("hidden"); }; rd.readAsDataURL(f);
+   document.getElementById("photoHint").textContent=hint;
+ });
+}
+photoHandler("fileLabel","صورة الملصق محفوظة للمعاينة — اكتب قيم الملصق بالحقول بالأسفل (سعرات وبروتين وكربوهيدرات ودهون لكل ١٠٠غ) وحدّد كميتك، والنظام يحسب الباقي.");
+photoHandler("fileMeal","تقدير ذكي للوجبة: صوّرتها محفوظة — قدّر كميتها بالغرام بالحقل بالأسفل وعبّئ قيمًا تقريبية لمكونها الغالب (مثال وجبة دجاج وأرز: ~١٦٥ سعرة و١٢غ بروتين لكل ١٠٠غ) — التقدير قابل للتعديل دائمًا قبل الاعتماد.");
+function itemValues(){
+ var q=parseFloat(document.getElementById("itQty").value)||0, f=q/100;
+ return { name:document.getElementById("itName").value.trim(), qty:q,
+   kcal:(parseFloat(document.getElementById("itKcal").value)||0)*f,
+   pro:(parseFloat(document.getElementById("itPro").value)||0)*f,
+   carb:(parseFloat(document.getElementById("itCarb").value)||0)*f,
+   fat:(parseFloat(document.getElementById("itFat").value)||0)*f,
+   fib:(parseFloat(document.getElementById("itFib").value)||0)*f,
+   sod:(parseFloat(document.getElementById("itSod").value)||0)*f,
+   ings:document.getElementById("itIngs").value };
+}
+function irritWarnings(text){
+ var out=[]; if(!text) return out;
+ var low=text.toLowerCase();
+ IRRITANTS.forEach(function(r){ r.k.forEach(function(k){ if(low.indexOf(k.toLowerCase())>=0 && out.indexOf(r.msg)<0) out.push(r.msg); }); });
+ return out;
+}
+function previewItem(){
+ var v=itemValues(), box=document.getElementById("itemImpact");
+ if(!v.qty||(!v.kcal&&!v.pro)){ box.innerHTML='<div class="warnBox">أدخل الكمية وقيمة غذائية واحدة على الأقل لمعاينة الأثر.</div>'; return; }
+ var c=dayConsumed(); var after=c.kcal+v.kcal, afterP=c.pro+v.pro;
+ var wk=weekConsumedAvg(), mo=monthConsumedAvg();
+ var w=irritWarnings(v.ings+" "+v.name);
+ var html='<div class="note"><b>قيمة كميتك ('+fmt(v.qty)+'غ) كاملة:</b> '+fmt(v.kcal)+' سعرة | بروتين '+fmt(v.pro,1)+'غ | كربوهيدرات '+fmt(v.carb,1)+'غ | دهون '+fmt(v.fat,1)+'غ | ألياف '+fmt(v.fib,1)+'غ | صوديوم '+fmt(v.sod)+'مغ</div>'
+  +'<div class="note"><b>أثرها على يومك:</b> سعراتك تصبح '+fmt(after)+' / '+TARGET.kcal+' ('+(after>TARGET.kcal?'<b style="color:#b91c1c">تجاوز بـ'+fmt(after-TARGET.kcal)+' سعرة</b>':'يبقى لك '+fmt(TARGET.kcal-after)+' سعرة')+') وبروتينك '+fmt(afterP)+' / '+TARGET.pro+'غ.<br><b>على أسبوعك:</b> متوسطك اليومي الحالي '+fmt(wk)+' سعرة — هذه الإضافة ترفع متوسط هذا الأسبوع ~'+fmt(v.kcal/7)+' سعرة/يوم.<br><b>على شهرك:</b> متوسطك '+fmt(mo)+' سعرة/يوم — أثرها على توقع نزول الشهر: ~'+fmt(v.kcal/7700,2)+' كغ دهون أقل هذا الشهر إن تكررت يوميًا، أو أثر لحظي مهمل إن كانت مرة واحدة.</div>';
+ if(w.length) html+='<div class="warnBox">⚠️ فحص القولون: '+w.join(" ")+'</div>';
+ box.innerHTML=html;
+}
+document.getElementById("btnPreviewItem").addEventListener("click",previewItem);
+document.getElementById("btnAddItem").addEventListener("click",function(){
+ var v=itemValues();
+ if(!v.name||!v.qty){ toast("سمِّ الصنف وحدّد كميته أولًا"); return; }
+ day().extras.push(v);
+ var exists=S.items.some(function(x){return x.name===v.name;});
+ if(!exists) S.items.push(v);
+ save(); renderItems(); renderBudget(); toast("أُضيف «"+v.name+"» ليومك ومكتبتك ✓");
+});
+function renderItems(){
+ var box=document.getElementById("myItems");
+ if(!S.items.length){ box.innerHTML='<p class="sub">فارغة — أول صنف تضيفه يظهر هنا ويُعاد بلمسة واحدة.</p>'; }
+ else box.innerHTML=S.items.map(function(x,i){
+   return '<div class="ingRow"><div class="nm">'+esc(x.name)+'<small>'+fmt(x.qty)+'غ · '+fmt(x.kcal)+' سعرة · بروتين '+fmt(x.pro,1)+'غ</small></div><button class="btn btnP btnSm" data-readd="'+i+'">أضف لليوم</button><button class="btn btnW btnSm" data-irritname="'+esc(x.name)+'">هيّج قولوني</button></div>';
+ }).join("");
+ var d=day(), ex=document.getElementById("todayExtras");
+ if(!(d.extras||[]).length) ex.innerHTML='<p class="sub">لا إضافات اليوم بعد.</p>';
+ else ex.innerHTML=d.extras.map(function(x,i){
+   return '<div class="ingRow"><div class="nm">'+esc(x.name)+'<small>'+fmt(x.qty)+'غ · '+fmt(x.kcal)+' سعرة · بروتين '+fmt(x.pro,1)+'غ · دهون '+fmt(x.fat,1)+'غ</small></div><button class="btn btnS btnSm" data-delextra="'+i+'">حذف</button></div>';
+ }).join("")+'<div class="totBar"><span class="pill">مجموع إضافات اليوم: '+fmt(d.extras.reduce(function(a,x){return a+x.kcal;},0))+' سعرة</span></div>';
+}
+document.addEventListener("click",function(e){
+ var ra=e.target.closest("[data-readd]"); if(ra){ var x=S.items[parseInt(ra.dataset.readd,10)]; if(x){ day().extras.push(JSON.parse(JSON.stringify(x))); save(); renderItems(); renderBudget(); toast("أُضيف لليوم ✓"); } }
+ var de=e.target.closest("[data-delextra]"); if(de){ day().extras.splice(parseInt(de.dataset.delextra,10),1); save(); renderItems(); renderBudget(); }
+ var irn=e.target.closest("[data-irritname]"); if(irn){ var nm=irn.dataset.irritname; if(S.irritants.indexOf("item:"+nm)<0){ S.irritants.push("item:"+nm); save(); toast("سُجّل «"+nm+"» مهيّجًا لقولونك"); } }
+});
+function weekConsumedAvg(){ return periodAvg(7); }
+function monthConsumedAvg(){ return periodAvg(30); }
+function periodAvg(days){
+ var keys=Object.keys(S.days).sort().slice(-days); if(!keys.length) return 0;
+ var s=0; keys.forEach(function(k){ s+=dayConsumed(k).kcal; }); return s/keys.length;
+}
+/* ============ بطاقة حالة تدريب اليوم (بقسم اليوم) ============ */
+var TRAIN_DOW=[6,1,3]; /* السبت والاثنين والأربعاء */
+function parseKey(k){ var p=k.split("-"); return new Date(+p[0],(+p[1])-1,+p[2]); }
+function isTrainDate(dt){ return TRAIN_DOW.indexOf(dt.getDay())>=0; }
+function countTrainDays(fromExcl,toIncl){
+ var n=0, d=new Date(fromExcl.getFullYear(),fromExcl.getMonth(),fromExcl.getDate());
+ while(d<toIncl){ d.setDate(d.getDate()+1); if(isTrainDate(d)) n++; }
+ return n;
+}
+function sessionTypeFor(dt){
+ var k=todayKey(dt), rec=S.days[k];
+ if(rec&&rec.workout&&rec.workout.type) return rec.workout.type;
+ var recKeys=Object.keys(S.days).filter(function(kk){ return S.days[kk].workout&&S.days[kk].workout.type; }).sort();
+ var anchor=null;
+ recKeys.forEach(function(kk){ if(kk<=k) anchor=kk; });
+ if(anchor){
+   var n=countTrainDays(parseKey(anchor),dt), t=S.days[anchor].workout.type;
+   return n%2===0? t : (t==="A"?"B":"A");
+ }
+ var epoch=new Date(2024,0,1); /* اثنين — جلسة (أ) مرجعية */
+ return countTrainDays(epoch,dt)%2===0? "A":"B";
+}
+function renderTrainCard(){
+ var box=document.getElementById("todayTrainCard"); if(!box) return;
+ var now=new Date(), today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+ var desc={A:"صدر وسحب وسكوات ورفعة رومانية", B:"أكتاف وذراعان وسكوات بلغاري"};
+ var nm={A:"أ", B:"ب"};
+ if(isTrainDate(today)){
+   var t=sessionTypeFor(today), done=day().workout&&day().workout.type;
+   box.innerHTML='<h2>🏋️ تدريب اليوم</h2>'
+    +'<div class="note" style="margin-top:8px">اليوم <b>يوم تدريب</b> — جلستك: <b>جلسة ('+nm[t]+')</b> · '+desc[t]+'. '+(done?'✓ سجّلت جلستك اليوم — أحسنت، عضلاتك تبني الآن أثناء الراحة.':'٢٥–٣٠ دقيقة بالدمبلز والبنش، قبل الوجبة الثانية أو بعدها بساعة.')+'</div>'
+    +(done?'':'<div class="rowBtns"><button class="btn btnP btnSm" id="btnGoTrain">افتح جلستي 🏋️</button></div>');
+   var g=document.getElementById("btnGoTrain");
+   if(g) g.addEventListener("click",function(){
+     curDay=sessionTypeFor(new Date());
+     var nb=document.querySelector('nav.tabs button[data-tab="train"]'); if(nb) nb.click();
+   });
+ } else {
+   var nx=new Date(today), guard=0;
+   do{ nx.setDate(nx.getDate()+1); guard++; }while(!isTrainDate(nx)&&guard<8);
+   var nt=sessionTypeFor(nx);
+   var when=nx.toLocaleDateString("ar-CA",{weekday:"long",day:"numeric",month:"long"});
+   box.innerHTML='<h2>😴 اليوم يوم راحة</h2>'
+    +'<div class="note" style="margin-top:8px">لا تدريب اليوم — الراحة جزء من بناء العضل. جلستك القادمة: <b>جلسة ('+nm[nt]+')</b> · '+desc[nt]+' — <b>'+when+'</b>. امشِ خطواتك ٧–٩ آلاف ودَع عضلاتك تتعافى.</div>';
+ }
+}
+/* ============ التدريب ============ */
+var curDay="A";
+function renderWorkout(){
+ var list=EXERCISES[curDay], box=document.getElementById("workoutBox");
+ document.getElementById("btnDayA").className="btn btnSm "+(curDay==="A"?"btnP":"btnS");
+ document.getElementById("btnDayB").className="btn btnSm "+(curDay==="B"?"btnP":"btnS");
+ var d=day(); var savedW=d.workout&&d.workout.type===curDay?d.workout.sets:null;
+ box.innerHTML='<h3 style="margin-top:4px">جلسة ('+(curDay==="A"?"أ":"ب")+") — "+(curDay==="A"?"صدر وسحب وسكوات ورفعة رومانية":"أكتاف وذراعان وسكوات بلغاري")+'</h3>'+list.map(function(ex,ei){
+   var last=S.lifts[ex.id];
+   var rows="";
+   for(var sIdx=0;sIdx<ex.sets;sIdx++){
+     var sv=savedW&&savedW[ex.id]?savedW[ex.id][sIdx]:null;
+     var wVal=sv?sv.w:(last?last.w:""), rVal=sv?sv.r:(last?last.r:"");
+     rows+='<div class="setRow"><span>مجموعة '+(sIdx+1)+':</span><input type="number" inputmode="decimal" placeholder="الوزن" data-ex="'+ex.id+'" data-set="'+sIdx+'" data-kind="w" value="'+wVal+'"><span>رطل ×</span><input type="number" inputmode="numeric" placeholder="عدات" data-ex="'+ex.id+'" data-set="'+sIdx+'" data-kind="r" value="'+rVal+'"><span>عدة</span></div>';
+   }
+   return '<div class="exBox"><div class="exFlex"><div style="flex:1"><h4>'+ex.name+'</h4><div class="sub" style="margin:0">'+ex.sets+' مجموعات × '+ex.reps+(last?' · آخر مرة: '+last.w+' رطل × '+last.r+' عدة ('+last.date+')':' · أول مرة: ابدأ بوزن تصعب معه آخر عدّتين بشكل صحيح')+'</div>'+rows+'</div>'+svgFor(ex.svg)+'</div></div>';
+ }).join("");
+}
+document.getElementById("btnDayA").addEventListener("click",function(){curDay="A";renderWorkout();});
+document.getElementById("btnDayB").addEventListener("click",function(){curDay="B";renderWorkout();});
+document.getElementById("btnSaveWorkout").addEventListener("click",function(){
+ var sets={}, any=false;
+ EXERCISES[curDay].forEach(function(ex){
+   sets[ex.id]=[];
+   for(var i=0;i<ex.sets;i++){
+     var w=document.querySelector('[data-ex="'+ex.id+'"][data-set="'+i+'"][data-kind="w"]');
+     var r=document.querySelector('[data-ex="'+ex.id+'"][data-set="'+i+'"][data-kind="r"]');
+     var wv=parseFloat(w.value)||0, rv=parseInt(r.value,10)||0;
+     sets[ex.id].push({w:wv,r:rv}); if(wv||rv) any=true;
+     if(i===ex.sets-1&&(wv||rv)) S.lifts[ex.id]={w:wv,r:rv,date:todayKey()};
+   }
+ });
+ if(!any){ document.getElementById("workoutMsg").innerHTML='<div class="warnBox">أدخل وزنًا أو عدات لمجموعة واحدة على الأقل.</div>'; return; }
+ var d=day(); d.workout={type:curDay,sets:sets}; save();
+ document.getElementById("workoutMsg").innerHTML='<div class="okBox">✓ حُفظت جلستك — أوزانك صارت مرجع جلستك القادمة تلقائيًا.</div>';
+ renderWorkout(); renderLifts(); renderAll();
+});
+function renderLifts(){
+ var ids=Object.keys(S.lifts); var box=document.getElementById("liftHistory");
+ if(!ids.length){ box.innerHTML='<p class="sub">يظهر بعد أول جلسة محفوظة — القوة تطلع = العضل يرجع.</p>'; return; }
+ var names={}; ["A","B"].forEach(function(k){EXERCISES[k].forEach(function(e){names[e.id]=e.name;});});
+ box.innerHTML="<table><tr><th>التمرين</th><th>آخر وزن</th><th>عدات</th><th>التاريخ</th></tr>"+ids.map(function(id){var l=S.lifts[id];return "<tr><td>"+(names[id]||id)+"</td><td class='num'>"+l.w+" رطل</td><td class='num'>"+l.r+"</td><td class='num'>"+l.date+"</td></tr>";}).join("")+"</table>"
+  +'<div class="note">قاعدة التصعيد من خطتك: متى أكملت كل العدات المستهدفة بنفس الوزن أسبوعين متتاليين بشكل صحيح — زد ٥ أرطال بالجلسة التالية.</div>';
+}
+/* ============ النفسية ============ */
+var selMood="";
+document.getElementById("inSleep").addEventListener("input",function(){document.getElementById("sleepVal").textContent=this.value;});
+document.getElementById("inStress").addEventListener("input",function(){document.getElementById("stressVal").textContent=this.value;});
+document.getElementById("moodRow").addEventListener("click",function(e){
+ var b=e.target.closest("button[data-mood]"); if(!b) return; selMood=b.dataset.mood;
+ document.querySelectorAll("#moodRow button").forEach(function(x){x.classList.toggle("on",x===b);});
+});
+document.getElementById("btnSaveMind").addEventListener("click",function(){
+ var d=day(); d.sleep=parseFloat(document.getElementById("inSleep").value); d.stress=parseInt(document.getElementById("inStress").value,10); if(selMood) d.mindMood=selMood;
+ save(); document.getElementById("mindMsg").innerHTML='<div class="okBox">✓ حُفظت حالتك — تدخل تقاريرك ورسائل دعمك تلقائيًا.</div>'; renderMind();
+});
+function renderMind(){
+ var keys=Object.keys(S.days).sort().slice(-14);
+ var mealDays=keys.filter(function(k){var d=S.days[k];return d.meals&&(d.meals[1]||d.meals[2]);}).length;
+ var wk=keys.slice(-7); var wkMeals=wk.filter(function(k){var d=S.days[k];return d.meals&&(d.meals[1]&&d.meals[2]);}).length;
+ var msg;
+ if(!keys.length) msg="أول أسبوع لك هو أسبوع بناء العادة لا أسبوع الكمال — وجبة واحدة معتمدة اليوم بداية حقيقية.";
+ else if(wkMeals>=5) msg="التزامك هذا الأسبوع ("+wkMeals+" أيام كاملة من ٧) بمستوى من يبني جسمًا فعلًا — جسمك يلاحظ هذا الانتظام قبل ما يلاحظه الميزان.";
+ else if(wkMeals>=3) msg="أنت بالنصف الصعب: العادة تتشكل الآن. يوم ناقص لا يهدم شيئًا — الهدم الحقيقي هو التوقف، وأنت لم تتوقف.";
+ else msg="أيامك المسجلة "+mealDays+" حتى الآن. لا نطارد الكمال: اعتمد وجبة الغد الأولى فقط، ودع التطبيق يراكم الباقي.";
+ var d=day();
+ if(d.stress!=null&&d.stress>=8) msg+=" تنبيه اليوم: توترك "+d.stress+"/١٠ — طبّق بروتوكول الأكل تحت الضغط حرفيًا قبل أي قرار أكل خارج الخطة.";
+ if(d.sleep!=null&&d.sleep<6) msg+=" نومك "+fmt(d.sleep,1)+" ساعات فقط — الليلة روتين التهدئة أولوية قصوى؛ قلة النوم ترفع اشتهاء الغد ~٢٥٪.";
+ document.getElementById("mindSupport").innerHTML='<div class="note"><b>رسالة مدربك النفسي (من التزامك الفعلي):</b><br>'+msg+'</div>';
+}
+/* ============ التقدم والحسابات ============ */
+function startData(){
+ var ks=sortedDayKeys(); if(!ks.length) return null;
+ var k0=ks[0]; return {date:k0, weight:S.days[k0].weight, waist:S.days[k0].waist||null};
+}
+function latestData(){
+ var ks=sortedDayKeys(); if(!ks.length) return null;
+ var kl=ks[ks.length-1]; var waist=null;
+ for(var i=ks.length-1;i>=0;i--){ if(S.days[ks[i]].waist){ waist=S.days[ks[i]].waist; break; } }
+ return {date:kl, weight:S.days[kl].weight, waist:waist};
+}
+function avg7(){
+ var ks=sortedDayKeys().slice(-7); if(!ks.length) return null;
+ return ks.reduce(function(a,k){return a+S.days[k].weight;},0)/ks.length;
+}
+function estBF(waist,height){ if(!waist||!height) return null; var r=waist/height; var bf=(r-0.32)*95; return Math.max(4,Math.min(55,bf)); }
+function renderProgress(){
+ var st=startData(), lt=latestData();
+ document.getElementById("hWeight").textContent= lt?fmt(lt.weight,1):"—";
+ var bf= lt?estBF(lt.waist,S.profile.height):null;
+ document.getElementById("hFat").textContent= bf?fmt(bf,0)+"٪":"—";
+ if(st){ var dd=Math.floor((new Date(todayKey())-new Date(st.date))/86400000)+1; document.getElementById("hDay").textContent=dd; } else document.getElementById("hDay").textContent="—";
+ var gb=document.getElementById("goalBox");
+ if(!st||!lt||!lt.waist){ gb.innerHTML='<p class="sub">أدخل وزنك وخصرك الأول بقسم «اليوم» — يُحسب تاريخ وصولك المتوقع من أرقامك أنت، لا من أرقام افتراضية.</p>'; document.getElementById("phasesBox").innerHTML=""; }
+ else{
+   var bf0=estBF(st.waist,S.profile.height), bfN=estBF(lt.waist,S.profile.height);
+   var fatMass0=st.weight*bf0/100, fatMassN=lt.weight*bfN/100;
+   var leanTarget=fatMassN>0? (lt.weight-fatMassN)/0.9 : lt.weight*0.9;
+   var targetW=(lt.weight-fatMassN)/0.9;
+   var fatToLose=Math.max(0,fatMassN-(targetW*0.10));
+   var daysIn=Math.max(1,Math.floor((new Date(lt.date)-new Date(st.date))/86400000));
+   var fatLost=fatMass0-fatMassN;
+   var ratePerWeek= daysIn>=7? fatLost/(daysIn/7) : 0.55;
+   var useRate= ratePerWeek>0.05? Math.min(ratePerWeek,0.9):0.55;
+   var weeksLeft= fatToLose>0? fatToLose/useRate : 0;
+   var eta=new Date(); eta.setDate(eta.getDate()+Math.round(weeksLeft*7));
+   var pct=Math.max(0,Math.min(100,(bf0-bfN)/Math.max(1,(bf0-10))*100));
+   gb.innerHTML='<div class="grid3">'
+    +'<div class="kpi"><b>'+fmt(bf0,1)+'٪ ← '+fmt(bfN,1)+'٪</b><span>دهون جسمك (تقدير من الخصر والطول)</span></div>'
+    +'<div class="kpi"><b>'+fmt(fatMassN,1)+' كغ</b><span>كتلة دهونك الحالية التقديرية</span></div>'
+    +'<div class="kpi"><b>'+fmt(targetW,1)+' كغ</b><span>وزنك عند دهون ١٠٪ بنفس عضلاتك</span></div></div>'
+    +'<div class="sub" style="margin-top:10px">تقدّمك نحو الهدف:</div><div class="bar"><i style="width:'+pct+'%"></i></div>'
+    +'<div class="note">بقي لك ~<b>'+fmt(fatToLose,1)+' كغ دهون</b> حتى ١٠٪. بمعدلك '+(daysIn>=7?"الفعلي ("+fmt(useRate,2)+" كغ/أسبوع)":"المرجعي من الخطة (٠٫٥٥ كغ/أسبوع — يُستبدل بمعدلك الفعلي بعد أسبوع)")+' — الوصول المتوقع: <b>'+eta.toLocaleDateString("ar-CA",{year:"numeric",month:"long",day:"numeric"})+'</b> '+(weeksLeft<=30?'(داخل برنامج السبعة أشهر ✓)':'(أطول من ٧ أشهر قليلًا بمعدلك الحالي — التاريخ الحقيقي من أرقامك، لا تاريخ مزيّف مبني على تجويع)')+'. الدهون الحشوية تُتابَع بمحيط خصرك: كل −١ سم خصر ≈ خطوة ملموسة نحو اختفائها، وخصر تحت ٩٤ سم يخرجك من منطقة خطرها العالي.</div>';
+   var phases=[["الشهر ١","التثبيت وبناء العادة","دهون −١٫٧ إلى −٣ كغ · الوزن ينزل أسرع أول أسبوعين (ماء وجليكوجين)"],["الشهر ٢","إيقاع الحرق","دهون −١٫٧ إلى −٣ كغ · القوة تصعد بوضوح"],["الشهر ٣","نهاية مرحلة الاسترجاع","دهون −١٫٧ إلى −٣ كغ · عضلات +١ إلى +٢ كغ تراكميًا"],["الشهر ٤","تعميق التنشيف","دهون −١٫٧ إلى −٢٫٥ كغ · الخصر يتحرك أسرع من الميزان"],["الشهر ٥","كسر الهضاب","تعديلات المدرب الذكي عند الحاجة · عضلات تُحمى بالبروتين"],["الشهر ٦","الاقتراب من الهدف","دهون تقترب من ١٢–١٤٪ · تقييم مرحلي شامل"],["الشهر ٧","اللمسة الأخيرة","الهدف: دهون ١٠٪ وحشوية مختفية عمليًا بمقياس الخصر"]];
+   var curMonth=Math.min(7,Math.floor(daysIn/30)+1);
+   document.getElementById("phasesBox").innerHTML=phases.map(function(p,i){
+     var cls=i+1<curMonth?"done":(i+1===curMonth?"cur":"");
+     return '<div class="phase '+cls+'"><div class="dot">'+(i+1)+'</div><div><b>'+p[0]+" — "+p[1]+'</b><div class="sub" style="margin:0">'+p[2]+'</div></div></div>';
+   }).join("");
+ }
+ /* منحنى */
+ var cb=document.getElementById("chartBox"), ks=sortedDayKeys();
+ if(ks.length>=2){
+   var pts=ks.map(function(k,i){return {x:i,y:S.days[k].weight,d:k};});
+   var avgs=ks.map(function(k,i){ var sl=ks.slice(Math.max(0,i-6),i+1); return sl.reduce(function(a,kk){return a+S.days[kk].weight;},0)/sl.length; });
+   var min=Math.min.apply(null,pts.map(function(p){return p.y;}))-1, max=Math.max.apply(null,pts.map(function(p){return p.y;}))+1;
+   var W=680,H=200,pad=28;
+   var X=function(i){return pad+i*(W-2*pad)/Math.max(1,pts.length-1);}, Y=function(v){return H-pad-(v-min)*(H-2*pad)/(max-min);};
+   var line=pts.map(function(p,i){return (i?"L":"M")+X(i).toFixed(1)+" "+Y(p.y).toFixed(1);}).join(" ");
+   var aline=avgs.map(function(v,i){return (i?"L":"M")+X(i).toFixed(1)+" "+Y(v).toFixed(1);}).join(" ");
+   cb.innerHTML='<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="منحنى الوزن"><rect width="'+W+'" height="'+H+'" fill="#ffffff" rx="10"/><path d="'+line+'" stroke="#7dd3fc" stroke-width="2.5" fill="none"/>'+pts.map(function(p,i){return '<circle cx="'+X(i)+'" cy="'+Y(p.y)+'" r="3.5" fill="#38bdf8"/>';}).join("")+'<path d="'+aline+'" stroke="#0284c7" stroke-width="3.5" fill="none"/><text x="'+(W-pad)+'" y="18" font-size="12" fill="#0369a1" text-anchor="end">الأزرق الغامق: متوسط ٧ أيام · الفاتح: الوزن اليومي</text><text x="'+pad+'" y="'+(H-6)+'" font-size="11" fill="#0369a1">'+ks[0]+'</text><text x="'+(W-pad)+'" y="'+(H-6)+'" font-size="11" fill="#0369a1" text-anchor="end">'+ks[ks.length-1]+'</text></svg>';
+ } else cb.innerHTML='<p class="sub">يُرسم بعد أول وزنين مسجلين.</p>';
+ /* مؤشرات */
+ var pk=document.getElementById("progKpis");
+ if(st&&lt){
+   var totalLoss=st.weight-lt.weight;
+   var bf0=st.waist?estBF(st.waist,S.profile.height):null, bfN=lt.waist?estBF(lt.waist,S.profile.height):null;
+   var fatLost=(bf0!=null&&bfN!=null)?(st.weight*bf0/100)-(lt.weight*bfN/100):totalLoss*0.8;
+   var daysIn=Math.max(1,Math.floor((new Date(lt.date)-new Date(st.date))/86400000));
+   var months=daysIn/30.44;
+   var muscleEst= months<=3? months*0.45 : 3*0.45+(months-3)*0.2;
+   var waistLost=(st.waist&&lt.waist)?st.waist-lt.waist:null;
+   pk.innerHTML='<div class="kpi"><b>'+fmt(totalLoss,1)+' كغ</b><span>إجمالي نزول الوزن منذ البداية</span></div>'
+    +'<div class="kpi"><b>~'+fmt(Math.max(0,fatLost),1)+' كغ</b><span>دهون نزلت (تقدير — ٧٥–٨٥٪ من النزول)</span></div>'
+    +'<div class="kpi"><b>+~'+fmt(muscleEst,1)+' كغ</b><span>عضلات مكتسبة/مستعادة (تقدير الخطة)</span></div>'
+    +'<div class="kpi"><b>'+(waistLost!=null?fmt(waistLost,1)+' سم':"—")+'</b><span>نقص محيط الخصر = مؤشر الحشوية</span></div>'
+    +'<div class="kpi"><b>'+fmt(avg7()||lt.weight,1)+' كغ</b><span>متوسط وزنك ٧ أيام (الحكم الرسمي)</span></div>'
+    +'<div class="kpi"><b>'+daysIn+' يوم</b><span>منذ أول قياس مسجل</span></div>';
+ } else pk.innerHTML="";
+ /* الحرق */
+ var bb=document.getElementById("burnBox");
+ if(lt){
+   var w=lt.weight,h=S.profile.height||170,age=S.profile.age||44;
+   var bmr=10*w+6.25*h-5*age+5;
+   var d=day(); var steps=d.steps||6000;
+   var stepKcal=steps*0.04;
+   var woKcal=d.workout?180:0;
+   var base=bmr*1.35;
+   var tdee=base+stepKcal+woKcal;
+   var cons=dayConsumed().kcal;
+   bb.innerHTML='<div class="grid3"><div class="kpi"><b>'+fmt(bmr)+'</b><span>أيضك الأساسي (سعرة/يوم)</span></div><div class="kpi"><b>'+fmt(tdee)+'</b><span>حرقك اليومي التقديري الكلي</span></div><div class="kpi"><b>'+(cons?fmt(tdee-cons):"—")+'</b><span>عجز اليوم (حرق − أكل مسجل)</span></div></div>'
+    +'<ul class="tight"><li>قاعدة الحرق: أيض أساسي '+fmt(bmr)+' × نشاط قيادة وجلوس طويل (١٫٣٥) = '+fmt(base)+' سعرة.</li><li>خطواتك ('+fmt(steps,0)+') تضيف ~'+fmt(stepKcal)+' سعرة — كل ١٠٠٠ خطوة إضافية ≈ +٤٠ سعرة حرق.</li>'+(d.workout?'<li>جلسة تدريب اليوم تضيف ~١٨٠ سعرة + أثر ما بعد التمرين.</li>':'<li>لا جلسة اليوم — أيام التدريب هي أيام حرقك الأعلى أسبوعيًا.</li>')+'<li>أيام الحرق الأعلى تاريخيًا عندك ستكون أيام: خطوات فوق ٨٠٠٠ + جلسة تدريب. وأدناها: أيام قيادة طويلة بلا مشي وبلا تدريب.</li></ul>';
+ } else bb.innerHTML='<p class="sub">يُحسب بعد أول وزن: معدل أيضك الأساسي × نشاطك (قيادة وجلوس طويل + خطواتك + جلسة التدريب إن وجدت).</p>';
+ renderReports(st,lt);
+ renderCoach(st,lt);
+}
+function renderReports(st,lt){
+ var rb=document.getElementById("reportsBox");
+ if(!st){ rb.innerHTML='<p class="sub">تتولد تلقائيًا من سجلاتك بعد أول قياس.</p>'; return; }
+ var keys=Object.keys(S.days).sort();
+ var wk=keys.slice(-7), mo=keys.slice(-30);
+ function agg(arr){ var k=0,p=0,md=0; arr.forEach(function(kk){ var c=dayConsumed(kk); k+=c.kcal; p+=c.pro; var dd=S.days[kk]; if(dd.meals&&(dd.meals[1]||dd.meals[2])) md++; }); return {kcal:k,pro:p,md:md,n:arr.length}; }
+ var wa=agg(wk), ma=agg(mo);
+ var wkW=wk.filter(function(k){return S.days[k].weight;});
+ var wkLoss=wkW.length>=2? S.days[wkW[0]].weight-S.days[wkW[wkW.length-1]].weight : null;
+ rb.innerHTML='<table><tr><th>التقرير</th><th>سعرات</th><th>بروتين</th><th>التزام وجبات</th><th>نزول وزن</th></tr>'
+  +'<tr><td>اليوم</td><td class="num">'+fmt(dayConsumed().kcal)+'</td><td class="num">'+fmt(dayConsumed().pro)+'غ</td><td>'+(day().meals[1]?"١":"٠")+' + '+(day().meals[2]?"١":"٠")+' من ٢</td><td>—</td></tr>'
+  +'<tr><td>آخر ٧ أيام</td><td class="num">متوسط '+fmt(wa.n?wa.kcal/Math.max(1,wa.md||wa.n):0)+'/يوم</td><td class="num">متوسط '+fmt(wa.n?wa.pro/Math.max(1,wa.md||wa.n):0)+'غ</td><td>'+wa.md+' يوم فيه وجبات</td><td>'+(wkLoss!=null?fmt(wkLoss,1)+' كغ':"—")+'</td></tr>'
+  +'<tr><td>آخر ٣٠ يوم</td><td class="num">متوسط '+fmt(ma.n?ma.kcal/Math.max(1,ma.md||ma.n):0)+'/يوم</td><td class="num">متوسط '+fmt(ma.n?ma.pro/Math.max(1,ma.md||ma.n):0)+'غ</td><td>'+ma.md+' يوم</td><td>'+(lt?fmt(st.weight-lt.weight,1)+' كغ إجمالًا':"—")+'</td></tr></table>'
+  +'<div class="note"><b>مقارنة بجدول الخطة:</b> المتوقع −٠٫٤ إلى −٠٫٧ كغ دهون/أسبوع. '+(wkLoss==null?"سجّل أوزانًا على مدى أسبوع لتفعيل المقارنة الأسبوعية.":(wkLoss>=0.3&&wkLoss<=1?"نزولك الأسبوعي "+fmt(wkLoss,1)+" كغ — داخل النطاق الصحي المستهدف ✓":(wkLoss>1?"نزولك "+fmt(wkLoss,1)+" كغ — أسرع من المستهدف؛ راقب قاعدة المدرب بالأسفل.":"نزولك "+fmt(wkLoss,1)+" كغ — أبطأ من المستهدف؛ راجع اقتراحات المدرب بالأسفل.")))+'<br>مكملات مسجلة: كرياتين أُخذ في '+keys.filter(function(k){return S.days[k].creatine;}).length+' يوم من '+keys.length+' يوم مسجل — والواي داخل وجبتك الأولى يوميًا باعتمادها.</div>';
+}
+function renderCoach(st,lt){
+ var cbx=document.getElementById("coachBox");
+ if(!st||!lt){ cbx.innerHTML='<p class="sub">تظهر اقتراحات المدرب بعد أسبوعين من الأوزان المسجلة — بقواعد الخطة الثابتة فقط.</p>'; return; }
+ var ks=sortedDayKeys(); var out=[];
+ var recent=ks.slice(-14);
+ if(recent.length>=10){
+   var first7=recent.slice(0,Math.ceil(recent.length/2)), last7=recent.slice(Math.ceil(recent.length/2));
+   var a1=first7.reduce(function(a,k){return a+S.days[k].weight;},0)/first7.length;
+   var a2=last7.reduce(function(a,k){return a+S.days[k].weight;},0)/last7.length;
+   var diff=a1-a2; var pctLoss=diff/a1*100*2;
+   if(Math.abs(diff)<0.2) out.push('<div class="warnBox"><b>قاعدة الخطة — ثبات أسبوعين:</b> متوسطك ثابت تقريبًا ('+fmt(diff,2)+' كغ). التعديل المعتمد: اخفض ١٥٠ سعرة من الأرز والزيت فقط (أرز ٧٥غ جاف وزيت ١٠مل) — <b>دون أي مساس بالبروتين</b> — وراقب أسبوعين آخرين قبل أي خفض جديد.</div>');
+   else if(pctLoss>2) out.push('<div class="warnBox"><b>قاعدة الخطة — نزول أسرع من ١٪ أسبوعيًا:</b> معدلك ~'+fmt(pctLoss/2,2)+'٪/أسبوع. أضف ١٥٠–٢٠٠ سعرة (ارفع الأرز إلى ١١٠غ جاف) لحماية عضلاتك وتركيزك بالقيادة — النزول الأسرع هنا عدوّ لا صديق.</div>');
+   else out.push('<div class="okBox">معدلك ('+fmt(diff,2)+' كغ بين نصفي الأسبوعين) داخل النطاق الذهبي ٠٫٤–٠٫٧ كغ دهون/أسبوع — لا تعديل. استمر حرفيًا.</div>');
+ } else out.push('<p class="sub">سجّل أوزان ١٠ أيام على الأقل لتفعيل قواعد التعديل التلقائي (الثبات أسبوعين / النزول فوق ١٪).</p>');
+ var d=day();
+ if(d.colon&&(d.colon.indexOf("ألم")>=0||d.colon.indexOf("انتفاخ وغازات")>=0)) out.push('<div class="warnBox">قولونك متعب اليوم: اجعل خضار الوجبة الثانية مطهوة جيدًا وقلّل البروكلي/القرنبيط مؤقتًا، واشرب ماء دافئًا — وإن تكرر الألم ٣ أيام متتالية راجع بدائل قسم الوجبات وسجّل المهيّج بزر «هيّج قولوني».</div>');
+ var wk=Object.keys(S.days).sort().slice(-7); var stepsAvg=wk.reduce(function(a,k){return a+(S.days[k].steps||0);},0)/Math.max(1,wk.length);
+ if(stepsAvg&&stepsAvg<6000) out.push('<div class="note">خطواتك بمتوسط '+fmt(stepsAvg,0)+'/يوم — أقل من هدف الخطة ٧–٩ آلاف. أضف مشيتين ١٠ دقائق بعد كل وجبة: ترفع حرقك ~٨٠ سعرة/يوم وتساعد قولونك على الهضم.</div>');
+ if(S.irritants.length) out.push('<div class="note">مهيّجاتك المسجلة ('+S.irritants.length+') مستبعدة من بدائلك المقترحة تلقائيًا بقسم الوجبات.</div>');
+ cbx.innerHTML=out.join("");
+}
+/* ============ المكملات ============ */
+document.getElementById("supPhoto").addEventListener("change",function(){
+ var f=this.files&&this.files[0]; if(!f) return;
+ var rd=new FileReader(); rd.onload=function(){ var im=document.getElementById("supPrev"); im.src=rd.result; im.classList.remove("hidden"); im.dataset.has="1"; }; rd.readAsDataURL(f);
+});
+document.getElementById("btnAddSup").addEventListener("click",function(){
+ var nm=document.getElementById("supName").value.trim(); if(!nm){ toast("اكتب اسم المكمل أولًا"); return; }
+ S.supps.push({name:nm, exp:document.getElementById("supExp").value||"غير مدخل", qty:document.getElementById("supQty").value||"—", status:"بانتظار المراجعة ⏳ — لا تستخدمه قبل مراجعة صورته وتاريخ انتهائه"});
+ save(); renderSupps(); toast("أُضيف للمخزون بحالة انتظار المراجعة");
+ document.getElementById("supName").value=""; document.getElementById("supQty").value="";
+});
+function renderSupps(){
+ var box=document.getElementById("supList");
+ if(!S.supps.length){ box.innerHTML='<p class="sub">المخزون فارغ — أضف مكملات بيتك القديمة هنا واحدًا واحدًا بصورها وتواريخ انتهائها.</p>'; return; }
+ box.innerHTML=S.supps.map(function(s,i){
+   var expired=s.exp!=="غير مدخل"&&s.exp<todayKey().slice(0,7);
+   return '<div class="ingRow"><div class="nm">'+esc(s.name)+'<small>انتهاء: '+esc(s.exp)+' · الكمية: '+esc(s.qty)+' · الحالة: '+esc(s.status)+(expired?' · ⚠️ التاريخ المدخل منتهٍ — يُرمى غالبًا بانتظار التأكيد بالصورة':"")+'</small></div><button class="btn btnS btnSm" data-delsup="'+i+'">حذف</button></div>';
+ }).join("");
+}
+document.addEventListener("click",function(e){
+ var ds=e.target.closest("[data-delsup]"); if(ds){ S.supps.splice(parseInt(ds.dataset.delsup,10),1); save(); renderSupps(); }
+});
+/* ============ قائمة المهيجات بقسم الوجبات ============ */
+function renderIrrit(){
+ var box=document.getElementById("irritList");
+ if(!S.irritants.length){ box.innerHTML='<div class="note">لا مهيّجات مسجلة بعد — أي صنف يزعجك اضغط بجانبه «هيّج قولوني» وسيظهر هنا ويُستبعد من بدائلك.</div>'; return; }
+ var names={}; [1,2].forEach(function(n){MEALS[n].ings.forEach(function(i){names[i.id]=i.name;});});
+ box.innerHTML='<div class="warnBox">مهيّجات قولونك المسجلة: '+S.irritants.map(function(id){return names[id]||id.replace("item:","");}).join(" · ")+'</div>';
+}
+/* ============ التهيئة ============ */
+function fillTodayInputs(){
+ var d=day();
+ if(d.weight) document.getElementById("inWeight").value=d.weight;
+ if(d.waist) document.getElementById("inWaist").value=d.waist;
+ if(d.steps!=null) document.getElementById("inSteps").value=d.steps;
+ document.getElementById("inHeight").value=S.profile.height||170;
+ document.getElementById("inAge").value=S.profile.age||44;
+ if(d.colon) document.getElementById("inColon").value=d.colon;
+ if(d.moodTxt) document.getElementById("inMood").value=d.moodTxt;
+ if(d.note) document.getElementById("inDayNote").value=d.note;
+ if(d.sleep!=null){ document.getElementById("inSleep").value=d.sleep; document.getElementById("sleepVal").textContent=d.sleep; }
+ if(d.stress!=null){ document.getElementById("inStress").value=d.stress; document.getElementById("stressVal").textContent=d.stress; }
+}
+function renderAll(){
+ renderTrainCard(); renderMeal(1); renderMeal(2); renderBudget(); renderItems(); renderWorkout(); renderLifts(); renderMind(); renderProgress(); renderSupps(); renderIrrit();
+}
+fillTodayInputs();
+renderAll();
+</script>
+</body>
+</html>
