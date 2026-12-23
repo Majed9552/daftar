@@ -353,7 +353,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const num=v=>{const n=parseFloat(String(v??"").replace(/,/g,""));return isFinite(n)?n:0};
 const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
 const FUND="صندوق السداد";
-const APPV="3.3",APPN=330;
+const APPV="3.4",APPN=340;
 const TAX="مخصص الضريبة";
 
 /* ---------- storage + phone features (Android bridge, browser fallback) ---------- */
@@ -858,6 +858,42 @@ function pushReminders(){
   const json=JSON.stringify(list.slice(0,40));
   if(json!==lastRem){lastRem=json;Native.reminders(json)}}
 
+/* ---------- quick daily entry: one sheet, big fields, and voice dictation that fills the same fields ----------
+   Voice uses the browser's own SpeechRecognition where it exists (Chrome/Android, Safari); on devices without
+   it the mic button explains and the fields still work by typing or the keyboard's own dictation. */
+function parseVoice(tx){
+  const t=String(tx||"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
+  const K=[["fuel",/بنزين|وقود/g],["food",/أكل|اكل|طعام|غدا|عشاء|فطور/g],["other",/صيانة|غسيل|ثاني|ثانية|مصاريف|أخرى|اخرى/g],["inc",/دخل|اشتغلت|طلعت|داخلي/g]];
+  const ev=[];K.forEach(([k,re])=>{let m;while((m=re.exec(t)))ev.push({i:m.index,k})});
+  [...t.matchAll(/\d+(?:\.\d+)?/g)].forEach(m=>ev.push({i:m.index,v:num(m[0])}));
+  ev.sort((a,b)=>a.i-b.i);
+  const out={inc:0,fuel:0,food:0,other:0};let cur="inc";
+  ev.forEach(e=>{if(e.k)cur=e.k;else out[cur]+=e.v});
+  return out}
+let recog=null;
+function voiceFill(form){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){toast("الإدخال الصوتي المباشر غير متاح على هذا الجهاز — اكتب الأرقام أو استخدم مايك لوحة المفاتيح",6000);return}
+  try{if(recog)recog.stop()}catch(e){}
+  recog=new SR();recog.lang="ar-SA";recog.interimResults=false;recog.maxAlternatives=1;
+  toast("أسمعك... قول مثلاً: دخل 300، بنزين 40، أكل 15",4500);
+  recog.onresult=e=>{const tx=e.results[0][0].transcript,r=parseVoice(tx);
+    ["inc","fuel","food","other"].forEach(k=>{if(r[k]>0)form[k].value=r[k]});
+    form.dispatchEvent(new Event("input",{bubbles:true}));
+    toast("سمعت: «"+tx+"» — راجع الأرقام واضغط حفظ",5000)};
+  recog.onerror=()=>toast("ما سمعت زين — جرّب مرة ثانية");
+  try{recog.start()}catch(e){toast("ما بدأ التسجيل")}}
+function quickSheet(){
+  const t=todayStr(),e=S.entries[t]||{};
+  openSheet('<h2>إدخال سريع — يومية اليوم</h2><p class="small muted">'+dLabel(t)+" "+t.slice(0,4)+'. اكتب الأرقام أو اضغط المايك وقولها بصوتك، والتطبيق يوزعها على الخانات.</p><form id="quickForm">'
+    +'<div class="btns"><button type="button" class="btn primary" data-a="voice" style="flex:1">🎙 قول دخلك ومصاريفك بصوتك</button></div>'
+    +'<div class="fields">'+field("الدخل","inc",e.inc??"")+field("البنزين","fuel",e.fuel??"")+field("الأكل والشرب","food",e.food??"")+field("مصاريف ثانية","other",e.other??"")+"</div>"
+    +'<div class="field"><label for="f_note">ملاحظة</label><input id="f_note" name="note" type="text" value="'+esc(e.note||"")+'"></div>'
+    +'<div id="qNet" class="note info"></div>'+actionsRow("حفظ اليومية")+"</form>",fd=>{
+    S.entries[t]={inc:num(fd.inc),fuel:num(fd.fuel),food:num(fd.food),other:num(fd.other),hrs:num((S.entries[t]||{}).hrs),note:fd.note||""};
+    done("انحفظت يومية اليوم · الصافي "+money(netOf(S.entries[t])))});
+  const f=$("#quickForm"),upd=()=>{const fd=Object.fromEntries(new FormData(f).entries());$("#qNet").innerHTML="صافي اليوم: <b>"+M(netOf(fd))+"</b>"};
+  f.addEventListener("input",upd);upd()}
 /* ---------- UI plumbing ---------- */
 const $=s=>document.querySelector(s);
 let toastT;function toast(msg,ms){const el=$("#toast");el.textContent=msg;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,ms||2800)}
@@ -1094,7 +1130,7 @@ function viewHome(){
   xs.forEach(x=>{h+='<div class="note info tap" data-a="extra" data-id="'+x.id+'" style="cursor:pointer"><b>متوقع: '+esc(x.name)+" "+money(x.amount)+"</b> · اضغط وحدد انصرف أو انرفض</div>"});
   if(PACE){const dp=debtFree(PACE),d1=debtFree(SIM);h+='<div class="note '+((dp&&d1&&dp<=d1)||(dp&&!d1)?"good":"info")+'">بمعدلك الفعلي (~'+money(a.month)+" بالشهر قبل الأكل، آخر "+a.days+" يوم): خالي من الديون "+dfText(dp)+" · بخطتك "+dfText(d1)+".</div>"}
   else if(!a||a.days<7)h+='<p class="small muted">بعد 7 أيام من اليوميات يقارن التطبيق معدلك الفعلي بخطتك ويقول لك متى تخلص بنفس السرعة.</p>';
-  h+='<div class="btns"><button class="btn primary" data-go="day" style="flex:1">سجّل يومية اليوم</button><button class="btn" data-a="weekly">مراجعة الأسبوع</button></div></section>';
+  h+='<div class="btns"><button class="btn primary" data-a="quick" style="flex:1">إدخال سريع (أو بصوتك)</button><button class="btn" data-go="day">اليومية</button><button class="btn" data-a="weekly">مراجعة الأسبوع</button></div></section>';
   h+='<section class="card"><div class="card-h"><h2>المدفوعات القريبة</h2><span class="muted small">10 أيام</span></div>'+legend;
   h+=soon.length?'<div class="rows">'+soon.slice(0,8).map(l=>lineRow(l,t)).join("")+"</div>":'<div class="empty">ما فيه مدفوعات في الأيام الجاية.</div>';
   if(paidThis.length)h+='<h3>آخر المدفوع هذا الشهر</h3><div class="rows">'+paidThis.map(payRow).join("")+"</div>";
@@ -1656,6 +1692,8 @@ document.addEventListener("click",e=>{
     case"scripts":scriptsSheet(el.dataset.id);break;
     case"copy":{const ta=document.getElementById(el.dataset.t);if(!ta)break;const ok=()=>toast("انتسخ النص");try{navigator.clipboard.writeText(ta.value).then(ok,()=>{ta.select();try{document.execCommand("copy");ok()}catch(e){toast("حدّد النص وانسخه يدوياً")}})}catch(e){ta.select();try{document.execCommand("copy");ok()}catch(e2){toast("حدّد النص وانسخه يدوياً")}}break}
     case"snaprestore":{const sel=$("#snapSel");if(!sel)break;const k=sel.value;confirmSheet("ترجّع نسخة "+dLabel(k.slice(SNAP.length))+"؟ التعديلات اللي بعدها تروح.","رجّع النسخة",()=>{try{const o=JSON.parse(localStorage.getItem(k));if(!o||!o.items)throw 0;S=o;migrate();done("رجعت نسخة "+dLabel(k.slice(SNAP.length)))}catch(e){toast("ما قدرت أقرأ النسخة")}});break}
+    case"quick":quickSheet();break;
+    case"voice":{const f=$("#quickForm");if(f)voiceFill(f);break}
     case"weekly":weeklySheet();break;
     case"weekdone":S.weekSeen=weekKey();persist();closeSheet(true);render();break;
     case"wireset":WI=null;render();break;
