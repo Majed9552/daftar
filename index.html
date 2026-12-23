@@ -354,7 +354,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const num=v=>{const n=parseFloat(String(v??"").replace(/,/g,""));return isFinite(n)?n:0};
 const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
 const FUND="صندوق السداد";
-const APPV="3.5",APPN=350;
+const APPV="3.6",APPN=360;
 const TAX="مخصص الضريبة";
 
 /* ---------- storage + phone features (Android bridge, browser fallback) ---------- */
@@ -1536,6 +1536,23 @@ function importData(){
   const fi=$("#f_file");if(fi)fi.onchange=()=>{const f=fi.files&&fi.files[0];if(!f)return;const ok=x=>{x=String(x||"");$("#f_imp").value=x;toast(x.length?"انقرأ الملف ("+x.length+" حرف)، اضغط استرجاع":"الملف فاضي (حجمه "+f.size+"). استخدم النسخ واللصق",6000)},bad=()=>toast("ما قدرت أقرأ الملف. استخدم النسخ واللصق",6000);
     try{if(f.text)f.text().then(ok,bad);else{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=bad;r.readAsText(f)}}catch(e){bad()}}}
 
+/* ---------- automatic updates on every device: Majed only opens the app; new code must arrive by itself ----------
+   Three layers, all zero-touch: (1) the page itself is network-first in sw.js, so an online open already gets the
+   newest HTML; (2) the service worker skips waiting and claims clients, and when its controller changes under an
+   open page we reload exactly once; (3) version.json (never cached) is checked on open, on reconnect (online) and
+   when the app returns to the foreground — a newer number triggers one guarded reload. Devices that were offline
+   simply catch up at their next open/reconnect. The Android tablet (AndroidBridge) has no service worker, so layer
+   (3) is what refreshes it whenever it loads the live Pages build; nothing here touches the bridge calls. */
+let updChecked=0,updReloading=false;
+function updOnce(key){try{if(sessionStorage.getItem(key))return false;sessionStorage.setItem(key,"1");return true}catch(e){return !updReloading}}
+async function checkUpdate(){
+  const now=Date.now();if(now-updChecked<45000)return;updChecked=now;
+  try{if("serviceWorker" in navigator){const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}}catch(e){}
+  try{const r=await fetch("version.json?t="+now,{cache:"no-store"});if(!r.ok)return;const j=await r.json();
+    if(num(j.n)>APPN&&updOnce("sadad-upd-"+j.n)){updReloading=true;toast("وصل تحديث جديد للتطبيق — يحدّث نفسه الحين");setTimeout(()=>location.reload(),700)}}catch(e){}}
+if("serviceWorker" in navigator&&navigator.serviceWorker.controller!==undefined){
+  let hadController=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!hadController){hadController=true;return}if(updOnce("sadad-cc"))location.reload()})}
 /* ---------- routing & events ---------- */
 const VIEWS={alerts:viewAlerts,home:viewHome,plan:viewPlan,day:viewDay,debts:viewDebts,reports:viewReports};
 function tab(){const h=location.hash.slice(1);return VIEWS[h]?h:"home"}
@@ -1625,8 +1642,8 @@ window.addEventListener("focus",()=>{if(!$("#sheetRoot .sheet"))render()});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!$("#sheetRoot .sheet"))render()});
 setInterval(()=>{if(!$("#sheetRoot .sheet")&&!document.hidden)render()},300000);
 setInterval(()=>{if(!document.hidden)syncNow(false)},60000);
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncNow(false)});
-window.addEventListener("online",()=>{render();syncNow(false)});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){syncNow(false);checkUpdate()}});
+window.addEventListener("online",()=>{render();syncNow(false);checkUpdate()});
 window.addEventListener("offline",()=>{if(!$("#sheetRoot .sheet"))render()});
 document.addEventListener("visibilitychange",()=>{if(document.hidden)hiddenAt=Date.now();else if(hiddenAt&&Date.now()-hiddenAt>120000)lockNow()});
 const P0=recIndex(S);migrate();
@@ -1635,6 +1652,7 @@ if(applyRef()){PREV=P0;persist()}else PREV=recIndex(S);
 lockNow();
 render();
 setTimeout(lookIntro,900);
+checkUpdate();
 syncNow(false);
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
