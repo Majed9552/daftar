@@ -353,7 +353,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const num=v=>{const n=parseFloat(String(v??"").replace(/,/g,""));return isFinite(n)?n:0};
 const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
 const FUND="صندوق السداد";
-const APPV="3.0",APPN=300;
+const APPV="3.1",APPN=310;
 const TAX="مخصص الضريبة";
 
 /* ---------- storage + phone features (Android bridge, browser fallback) ---------- */
@@ -471,9 +471,16 @@ let SY=(()=>{try{return JSON.parse(localStorage.getItem(SYNCKEY)||"null")}catch(
 const saveSY=()=>{try{localStorage.setItem(SYNCKEY,JSON.stringify(SY))}catch(e){}};
 const syncOn=()=>!!(SY.token&&SY.repo);
 const b64e=x=>btoa(unescape(encodeURIComponent(x))),b64d=x=>decodeURIComponent(escape(atob(String(x).replace(/\s/g,""))));
-const ghFile=(method,body)=>fetch("https://api.github.com/repos/"+SY.repo+"/contents/data.json"+(method==="GET"?"?t="+Date.now():""),{method,cache:"no-store",headers:{Authorization:"Bearer "+SY.token,Accept:"application/vnd.github+json"},body:body?JSON.stringify(body):undefined});
+const ghFileP=(path,method,body)=>fetch("https://api.github.com/repos/"+SY.repo+"/contents/"+path+(method==="GET"?"?t="+Date.now():""),{method,cache:"no-store",headers:{Authorization:"Bearer "+SY.token,Accept:"application/vnd.github+json"},body:body?JSON.stringify(body):undefined});
+const ghFile=(method,body)=>ghFileP("data.json",method,body);
 async function ghRead(){const r=await ghFile("GET");if(r.status===404)return null;if(r.status===401||r.status===403)throw new Error("الرمز غير صحيح أو ما له صلاحية على المستودع");if(!r.ok)throw new Error("خطأ "+r.status);const j=await r.json();return{sha:j.sha,data:JSON.parse(b64d(j.content))}}
 async function ghWrite(sha){const body={message:"sync",content:b64e(JSON.stringify(S))};if(sha)body.sha=sha;const r=await ghFile("PUT",body);if(r.status===404)throw new Error("المستودع غير موجود أو الرمز ما له صلاحية كتابة");if(!r.ok)throw new Error(r.status===409||r.status===422?"الجهاز الثاني حفظ قبلك، أعيد المحاولة":"خطأ رفع "+r.status)}
+/* automatic off-device backup: once a day the whole state is also written as a dated file inside the same private repo,
+   so a lost or wiped phone can be restored with one tap even if data.json itself was overwritten */
+async function ghWriteFile(path,obj){const body={message:"backup",content:b64e(JSON.stringify(obj))};const r0=await ghFileP(path,"GET");if(r0.ok){const j=await r0.json();body.sha=j.sha}const r=await ghFileP(path,"PUT",body);if(!r.ok)throw new Error("خطأ نسخ احتياطي "+r.status)}
+async function maybeBackup(force){if(!syncOn())return false;const d=todayStr();if(!force&&SY.bkDate===d)return true;try{const f="backups/backup-"+d+".json";await ghWriteFile(f,S);SY.bkDate=d;SY.bkFile=f;saveSY();return true}catch(e){return false}}
+async function latestBackup(){const r=await ghFileP("backups","GET");if(!r.ok)throw new Error("ما لقيت مجلد النسخ الاحتياطية");const j=await r.json();const names=(Array.isArray(j)?j:[]).map(x=>x.name).filter(n=>/^backup-\d{4}-\d{2}-\d{2}\.json$/.test(n)).sort();if(!names.length)throw new Error("ما فيه نسخ احتياطية خارجية بعد");const f="backups/"+names[names.length-1];const r2=await ghFileP(f,"GET");if(!r2.ok)throw new Error("ما قدرت أقرأ النسخة");const j2=await r2.json();return{file:f,data:JSON.parse(b64d(j2.content))}}
+const bkStatusText=()=>SY.bkFile?"آخر نسخة خارجية: "+SY.bkFile.replace("backups/backup-","").replace(".json","")+" (في مستودع المزامنة الخاص)":"لسا ما انعملت نسخة خارجية — اضغط «نسخة احتياطية خارجية الحين»";
 function applyRemote(data){S=data;Store.save(S);migrate();PREV=recIndex(S);if(applyRef())persist();render()}
 function syncBanner(){
   if(!syncOn())return"";
@@ -495,7 +502,7 @@ async function syncNow(manual){
       if(pull){if($("#sheetRoot .sheet")){syncBusy=false;queueSync();return}applyRemote(m)}
       if(push){S.updatedAt=Date.now();Store.save(S);await ghWrite(r.sha)}
       msg=pull&&push?"اندمجت تعديلات الجهازين":pull?"تحدّثت البيانات من الجهاز الثاني":push?"انرفعت آخر تعديلاتك":"البيانات متطابقة"}
-    SY.last=Date.now();SY.err=""}
+    SY.last=Date.now();SY.err="";await maybeBackup(false)}
   catch(e){SY.err=String(e&&e.message||e);msg="المزامنة ما تمت: "+SY.err}
   syncBusy=false;saveSY();
   if(manual)toast(msg,3500);
@@ -1149,7 +1156,7 @@ function viewDebts(){
   h+='<section class="card"><div class="card-h"><h2>المزامنة بين الأجهزة</h2><span class="chip '+(syncOn()&&!SY.err?"done":"")+'">'+(syncOn()?"مفعّلة":"غير مفعّلة")+'</span></div><p class="small muted" id="syncStatus">'+esc(syncStatusText())+'</p><div class="btns"><button class="btn" data-a="syncsetup">'+(syncOn()?"إعدادات المزامنة":"فعّل المزامنة")+"</button>"+(syncOn()?'<button class="btn primary" data-a="syncnow">زامن الحين</button>':"")+"</div></section>";
   h+='<section class="card"><div class="card-h"><h2>قفل التطبيق</h2><span class="chip '+(pinGet()?"done":"")+'">'+(pinGet()?"مفعّل":"غير مفعّل")+'</span></div><p class="small muted">رمز سري يُطلب عند فتح التطبيق على هذا الجهاز، عشان ما أحد يشوف أرقامك.</p><div class="btns"><button class="btn" data-a="pin">'+(pinGet()?"غيّر الرمز أو ألغِ القفل":"فعّل القفل برمز")+"</button>"+(bioAvail()?'<button class="btn'+(bioGet()?"":" primary")+'" data-a="bio">'+(bioGet()?"ألغِ الفتح بالوجه أو البصمة":"فعّل الفتح بالوجه أو البصمة")+"</button>":"")+"</div>"+(bioGet()?'<p class="small muted">الفتح بالوجه أو البصمة مفعّل على هذا الجهاز، والرمز السري يبقى احتياط.</p>':bioAvail()?"":'<p class="small muted">الفتح بالوجه أو البصمة غير متاح هنا ('+bioWhy()+").</p>")+"</section>";
   {const sk=snapKeys().reverse();
-   h+='<section class="card"><h2>النسخ الاحتياطية</h2><p class="small muted">التطبيق يحفظ نسخة تلقائية كل يوم على هذا الجهاز لآخر 7 أيام'+(syncOn()?"، وبياناتك كمان محفوظة في المزامنة":"")+'. لو خربت شي بالغلط، رجّع نسخة يوم سابق.</p>'+(sk.length?'<div class="fields"><div class="field"><label for="snapSel">نسخة يوم</label><select id="snapSel">'+sk.map(k=>'<option value="'+k+'">'+dLabel(k.slice(SNAP.length))+" "+k.slice(SNAP.length,SNAP.length+4)+"</option>").join("")+'</select></div><div class="field"><label>&nbsp;</label><button class="btn" data-a="snaprestore">رجّع هذي النسخة</button></div></div>':"")+'<div class="btns"><button class="btn" data-a="export">مشاركة نسخة يدوية</button><button class="btn" data-a="import">استرجاع نسخة يدوية</button><button class="btn danger" data-a="reset">رجوع للخطة الأصلية</button></div></section>'}
+   h+='<section class="card"><h2>النسخ الاحتياطية</h2><p class="small muted">التطبيق يحفظ نسخة تلقائية كل يوم على هذا الجهاز لآخر 7 أيام'+(syncOn()?"، وبياناتك كمان محفوظة في المزامنة":"")+'. لو خربت شي بالغلط، رجّع نسخة يوم سابق.</p>'+(sk.length?'<div class="fields"><div class="field"><label for="snapSel">نسخة يوم</label><select id="snapSel">'+sk.map(k=>'<option value="'+k+'">'+dLabel(k.slice(SNAP.length))+" "+k.slice(SNAP.length,SNAP.length+4)+"</option>").join("")+'</select></div><div class="field"><label>&nbsp;</label><button class="btn" data-a="snaprestore">رجّع هذي النسخة</button></div></div>':"")+'<div class="btns"><button class="btn" data-a="export">مشاركة نسخة يدوية</button><button class="btn" data-a="import">استرجاع نسخة يدوية</button><button class="btn danger" data-a="reset">رجوع للخطة الأصلية</button></div>'+(syncOn()?'<div class="btns"><button class="btn primary" data-a="backupnow">نسخة احتياطية خارجية الحين</button><button class="btn" data-a="cloudrestore">استرجاع آخر نسخة خارجية</button></div><p class="small muted">'+esc(bkStatusText())+"</p>":'<p class="small muted">فعّل المزامنة فوق، وتصير نسخة احتياطية تنحفظ تلقائياً كل يوم خارج الجهاز وتقدر تسترجعها بضغطة.</p>')+"</section>"}
   h+='<section class="card"><div class="card-h"><h2>الإصدار '+APPV+"</h2>"+(location.protocol.startsWith("http")?'<button class="btn small" data-a="appupdate">حدّث التطبيق الحين</button>':"")+'</div><p class="small muted">'+(location.protocol.startsWith("http")?"التطبيق يتحدث لحاله لما تفتحه وفيه إنترنت. لو قلت لك فيه إصدار جديد وما طلع، اضغط الزر.":"نسخة التابلت تتحدث بتثبيت ملف APK الجديد فوقها.")+"</p></section>";
   return h}
 
@@ -1624,6 +1631,8 @@ document.addEventListener("click",e=>{
     case"look":if(lookGet()!==el.dataset.v){lookSet(el.dataset.v);toast(el.dataset.v==="apple"?"تفعّل نمط أبل":"رجع التصميم السابق")}break;
     case"viewmode":try{localStorage.setItem("sadad-view",el.dataset.v)}catch(e){}location.reload();break;
     case"syncnow":toast("جاري المزامنة...");syncNow(true);break;
+    case"backupnow":{(async()=>{toast("جاري حفظ النسخة الخارجية...");const ok=await maybeBackup(true);toast(ok?"انحفظت نسخة خارجية بتاريخ اليوم في مستودعك الخاص":"ما تمت النسخة — تأكد من الإنترنت والمزامنة",5000);render()})();break}
+    case"cloudrestore":{confirmSheet("تسترجع آخر نسخة احتياطية خارجية؟ بيانات هذا الجهاز الحالية تنستبدل بها.","استرجع النسخة",()=>{(async()=>{try{toast("جاري جلب النسخة...");const b=await latestBackup();if(!b.data||!b.data.items)throw new Error("النسخة غير صالحة");applyRemote(b.data);SY.bkFile=b.file;saveSY();toast("رجعت بياناتك من نسخة "+b.file.replace("backups/backup-","").replace(".json",""),6000)}catch(e){toast("ما تم الاسترجاع: "+String(e.message||e),6000)}})()});break}
     case"syncoff":SY={repo:SY.repo,token:"",last:0,err:""};saveSY();closeSheet(true);render();toast("المزامنة متوقفة على هذا الجهاز");break;
     case"alert":{const al=ALERTS[+el.dataset.i];if(al)al.go();break}
     case"settle":settleSheet(el.dataset.id);break;
