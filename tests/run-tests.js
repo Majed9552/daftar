@@ -39,6 +39,10 @@ if(!adv||adv.type!=="close"||adv.it.id!=="d1")throw new Error("advise should pro
 autoRun();
 const ics=buildICS();
 if(!ics.includes("BEGIN:VCALENDAR")||!ics.includes("VALARM"))throw new Error("ICS broken");
+const sc1=extractScan("TOTAL 123.45\\nDate: 2026-12-01");
+if(sc1.amount!==123.45||sc1.date!=="2026-12-01")throw new Error("extractScan EN failed: "+JSON.stringify(sc1));
+const sc2=extractScan("15/03/2026 المجموع 40.00 و 99.99");
+if(sc2.amount!==40||sc2.date!=="2026-03-15")throw new Error("extractScan AR failed: "+JSON.stringify(sc2));
 const spec={sadadUpdate:"chan-test-1",entries:{"2026-12-20":{inc:250,fuel:30,food:10,other:0,hrs:8}}};
 if(!applyChannelSpec(spec))throw new Error("channel spec not applied");
 if(!S.entries["2026-12-20"]||S.entries["2026-12-20"].inc!==250)throw new Error("channel entry missing");
@@ -50,4 +54,4 @@ if(pv.inc!==300||pv.fuel!==40||pv.food!==15)throw new Error("parseVoice broken: 
 "OK"`;
 const out=vm.runInContext(driver,sb,{filename:"driver.js"});
 assert.strictEqual(out,"OK");
-console.log("ALL TESTS PASS: simulate fund-close month 1, installments payoff window, scoreAll range, advise=close, autoRun, ICS, parseVoice, channel entries idempotent");
+console.log("ALL TESTS PASS: simulate fund-close month 1, installments payoff window, scoreAll range, advise=close, autoRun, ICS, parseVoice, channel entries idempotent, OCR extract");
