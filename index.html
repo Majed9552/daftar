@@ -353,7 +353,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const num=v=>{const n=parseFloat(String(v??"").replace(/,/g,""));return isFinite(n)?n:0};
 const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
 const FUND="صندوق السداد";
-const APPV="3.1",APPN=310;
+const APPV="3.3",APPN=330;
 const TAX="مخصص الضريبة";
 
 /* ---------- storage + phone features (Android bridge, browser fallback) ---------- */
@@ -810,6 +810,31 @@ function adviceSheet(){
   f.item.addEventListener("change",()=>{const it=byId(f.item.value);f.amt.value=Math.floor(Math.min(isPersonal(it)?curBal(it):Math.min(a.room,effBal(it)),fb)*100)/100;note()});
   f.addEventListener("input",note);note()}
 
+/* ---------- real alerts on iPhone: iOS PWAs cannot schedule local notifications and Web Push needs a server,
+   so the practical route is the Calendar: export every upcoming payment as an .ics event with alarms 3 days
+   before, 1 day before and on the day — Calendar rings even when the app is closed. Web Notifications are
+   also offered where the platform supports them (used for instant confirmations while the app is open). */
+function buildICS(){
+  const t=todayStr(),evs=[];
+  SIM.months.slice(0,6).forEach(m=>m.lines.forEach(l=>{if(OBL.has(l.kind)&&l.kind!=="budget"&&!l.skipped&&l.amount>0.5)evs.push(l)}));
+  const ei=x=>String(x).replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\n/g," ");
+  const dt=x=>x.replace(/-/g,"")+"T090000";
+  let o="BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//daftar//sadad//AR\r\nCALSCALE:GREGORIAN\r\n";
+  evs.slice(0,150).forEach((l,i)=>{o+="BEGIN:VEVENT\r\nUID:daftar-"+l.item+"-"+l.date+"-"+l.kind+i+"@sadad\r\nDTSTAMP:"+dt(t)+"Z\r\nDTSTART:"+dt(l.date)+"\r\nSUMMARY:"+ei("دفعة: "+l.name+" · "+money(l.amount))+"\r\n"
+    +"BEGIN:VALARM\r\nACTION:DISPLAY\r\nTRIGGER:-P3D\r\nDESCRIPTION:"+ei(l.name)+"\r\nEND:VALARM\r\n"
+    +"BEGIN:VALARM\r\nACTION:DISPLAY\r\nTRIGGER:-P1D\r\nDESCRIPTION:"+ei(l.name)+"\r\nEND:VALARM\r\n"
+    +"BEGIN:VALARM\r\nACTION:DISPLAY\r\nTRIGGER:PT0H\r\nDESCRIPTION:"+ei(l.name)+"\r\nEND:VALARM\r\nEND:VEVENT\r\n"});
+  return o+"END:VCALENDAR\r\n"}
+function exportICS(){
+  const ics=buildICS();
+  try{const f=new File([ics],"daftar-reminders.ics",{type:"text/calendar"});if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(()=>{});toast("اختر «التقويم» لإضافة التذكيرات",5000);return}}catch(e){}
+  try{const u=URL.createObjectURL(new Blob([ics],{type:"text/calendar"}));const a=document.createElement("a");a.href=u;a.download="daftar-reminders.ics";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast("نزّل ملف التذكيرات — افتحه وبتتضاف لتنبيهات تقويم الآيفون",6000)}catch(e){toast("ما قدرت أجهّز الملف على هذا الجهاز")}}
+async function webNotifyEnable(){
+  if(!("Notification" in window)){toast("هذا المتصفح ما يدعم إشعارات الويب — استخدم تذكيرات التقويم",5000);return}
+  let p="default";try{p=await Notification.requestPermission()}catch(e){}
+  if(p!=="granted"){toast("ما تفعّلت — فعّل إشعارات التطبيق من إعدادات الجهاز، أو استخدم تذكيرات التقويم",6000);return}
+  try{const r=await navigator.serviceWorker.ready;await r.showNotification("دفتر السداد",{body:"تفعّلت الإشعارات على هذا الجهاز. تذكيرات الدفعات المجدولة توصلك من تقويم الآيفون.",icon:"icon-192.png"})}catch(e){try{new Notification("دفتر السداد",{body:"تفعّلت الإشعارات على هذا الجهاز"})}catch(e2){}}
+  toast("تفعّلت إشعارات الويب على هذا الجهاز")}
 /* ---------- reminders for the phone: from 3 days before each payment, every 6 hours ---------- */
 let lastRem="";
 function pushReminders(){
@@ -1152,7 +1177,7 @@ function viewDebts(){
   h+='<section class="card"><h2>مظهر التطبيق</h2><p class="small muted">نفس الشاشات والأرقام والترتيب في المظهرين، والفرق في الخامة والألوان والخط فقط. بدّل متى ما تبي، وبياناتك ما تتأثر.</p><div class="seg">'+[["apple","نمط أبل"],["classic","التصميم السابق"]].map(([v,l])=>'<button data-a="look" data-v="'+v+'" aria-pressed="'+(lookGet()===v)+'">'+l+"</button>").join("")+"</div></section>";
   if(Math.min(screen.width,screen.height)<700){let vm="compact";try{vm=localStorage.getItem("sadad-view")||"compact"}catch(e){}
     h+='<section class="card"><h2>حجم العرض على الجوال</h2><p class="small muted">"مثل التابلت" يعرض نفس الترتيب بحجم أصغر. لو الخط صغير عليك اختر "وسط" أو "كبير".</p><div class="seg">'+[["compact","مثل التابلت"],["medium","وسط"],["normal","كبير (عمود واحد)"]].map(([v,l])=>'<button data-a="viewmode" data-v="'+v+'" aria-pressed="'+(vm===v)+'">'+l+"</button>").join("")+"</div></section>"}
-  h+='<section class="card"><h2>التنبيهات</h2><p class="small muted">التنبيه يرن ويكرر الرنة لين تفتحه. الدفعات: قبلها بـ 3 أيام، كل 6 ساعات (9 الصبح، 3 العصر، 9 الليل). اليومية: 9 الليل، ثم 12 الليل و6 الفجر لو ما سجلتها. اضغط على الإشعار ويفتح لك صفحة التنبيهات.</p><div class="btns"><button class="btn" data-a="testnotify">جرّب التنبيه الحين</button></div></section>';
+  h+='<section class="card"><h2>التنبيهات</h2><p class="small muted">على التابلت (أندرويد) التنبيه يرن ويكرر الرنة لين تفتحه: الدفعات قبلها بـ 3 أيام كل 6 ساعات، واليومية 9 الليل ثم 12 الليل و6 الفجر. على الآيفون نظام iOS ما يسمح للتطبيق يجدول إشعارات بنفسه، فالحل العملي: صدّر الدفعات لتقويم الآيفون مرة وحدة — كل دفعة تصير حدث بتنبيه قبلها بـ 3 أيام ويوم ونفس اليوم، ويرن حتى والتطبيق مقفل. حدّث التصدير متى ما تغيّرت خطتك.</p><div class="btns"><button class="btn primary" data-a="ics">صدّر تذكيرات الدفعات لتقويم الآيفون</button><button class="btn" data-a="webnotify">فعّل إشعارات الويب</button><button class="btn" data-a="testnotify">جرّب التنبيه الحين</button></div></section>';
   h+='<section class="card"><div class="card-h"><h2>المزامنة بين الأجهزة</h2><span class="chip '+(syncOn()&&!SY.err?"done":"")+'">'+(syncOn()?"مفعّلة":"غير مفعّلة")+'</span></div><p class="small muted" id="syncStatus">'+esc(syncStatusText())+'</p><div class="btns"><button class="btn" data-a="syncsetup">'+(syncOn()?"إعدادات المزامنة":"فعّل المزامنة")+"</button>"+(syncOn()?'<button class="btn primary" data-a="syncnow">زامن الحين</button>':"")+"</div></section>";
   h+='<section class="card"><div class="card-h"><h2>قفل التطبيق</h2><span class="chip '+(pinGet()?"done":"")+'">'+(pinGet()?"مفعّل":"غير مفعّل")+'</span></div><p class="small muted">رمز سري يُطلب عند فتح التطبيق على هذا الجهاز، عشان ما أحد يشوف أرقامك.</p><div class="btns"><button class="btn" data-a="pin">'+(pinGet()?"غيّر الرمز أو ألغِ القفل":"فعّل القفل برمز")+"</button>"+(bioAvail()?'<button class="btn'+(bioGet()?"":" primary")+'" data-a="bio">'+(bioGet()?"ألغِ الفتح بالوجه أو البصمة":"فعّل الفتح بالوجه أو البصمة")+"</button>":"")+"</div>"+(bioGet()?'<p class="small muted">الفتح بالوجه أو البصمة مفعّل على هذا الجهاز، والرمز السري يبقى احتياط.</p>':bioAvail()?"":'<p class="small muted">الفتح بالوجه أو البصمة غير متاح هنا ('+bioWhy()+").</p>")+"</section>";
   {const sk=snapKeys().reverse();
@@ -1459,8 +1484,16 @@ function scriptsSheet(id){
   openSheet("<h2>صيغ جاهزة: "+esc(nm)+'</h2><p class="small muted">الأرقام مأخوذة من بياناتك. عدّلها لو تبي قبل النسخ. وبعد أي اتصال سجّله في "سجّل اتصال".</p>'+blocks.map((x,i)=>"<h3>"+x.t+'</h3><p class="small muted">'+x.w+'</p><div class="field"><label>فرنسي</label><textarea id="sc_fr'+i+'" rows="5" style="direction:ltr;text-align:left">'+esc(x.fr)+'</textarea></div><div class="btns"><button type="button" class="btn small" data-a="copy" data-t="sc_fr'+i+'">نسخ الفرنسي</button></div><div class="field"><label>إنجليزي</label><textarea id="sc_en'+i+'" rows="5" style="direction:ltr;text-align:left">'+esc(x.en)+'</textarea></div><div class="btns"><button type="button" class="btn small" data-a="copy" data-t="sc_en'+i+'">نسخ الإنجليزي</button></div>').join("")+'<div class="btns" style="justify-content:flex-end"><button class="btn" data-a="close">إغلاق</button></div>')}
 /* ---------- privacy lock (this device only) ---------- */
 const PINKEY="sadad-pin";
-const pinHash=x=>{let h=5381;const z="sadad:"+x;for(let i=0;i<z.length;i++)h=((h<<5)+h+z.charCodeAt(i))>>>0;return String(h)};
+/* old weak hash (djb2) kept only to recognise an existing code once and upgrade it silently */
+const pinHashLegacy=x=>{let h=5381;const z="sadad:"+x;for(let i=0;i<z.length;i++)h=((h<<5)+h+z.charCodeAt(i))>>>0;return String(h)};
 const pinGet=()=>{try{return localStorage.getItem(PINKEY)||""}catch(e){return""}};
+const b64buf=b=>btoa(String.fromCharCode.apply(null,new Uint8Array(b)));
+/* strong code storage: PBKDF2-SHA256, 210k iterations, random 16-byte salt per device — stored as v2$<salt>$<hash> */
+async function pinSetV2(pin){try{const salt=crypto.getRandomValues(new Uint8Array(16));const km=await crypto.subtle.importKey("raw",new TextEncoder().encode("sadad:"+pin),"PBKDF2",false,["deriveBits"]);const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt,iterations:210000,hash:"SHA-256"},km,256);localStorage.setItem(PINKEY,"v2$"+b64buf(salt)+"$"+b64buf(bits));return true}catch(e){return false}}
+async function pinVerify(pin){const st=pinGet();if(!st)return false;
+  if(st.startsWith("v2$")){const pr=st.split("$");try{const km=await crypto.subtle.importKey("raw",new TextEncoder().encode("sadad:"+pin),"PBKDF2",false,["deriveBits"]);const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt:unb64(pr[1]),iterations:210000,hash:"SHA-256"},km,256);return b64buf(bits)===pr[2]}catch(e){return false}}
+  /* legacy code: accept it once, then re-store it with the strong hash */
+  if(pinHashLegacy(pin)===st){await pinSetV2(pin);return true}return false}
 let hiddenAt=0;
 /* ---------- look: the Apple skin, or the earlier design kept as it was (this device only) ---------- */
 const LOOKKEY="sadad-look";
@@ -1506,17 +1539,19 @@ function lockNow(){
   document.body.appendChild(d);
   if(bio){let busy=false;const go=quiet=>{if(busy)return;busy=true;bioAsk().then(ok=>{busy=false;if(ok)d.remove();else if(!quiet){const m=$("#lockMsg");if(m)m.textContent="ما تم التحقق. جرّب مرة ثانية أو اكتب الرمز"}})};
     $("#lockBio").onclick=()=>go(false);setTimeout(()=>{if($("#lock"))go(true)},350)}
-  d.querySelector("form").addEventListener("submit",e=>{e.preventDefault();const i=$("#lockIn");if(pinHash(i.value)===pinGet()){d.remove();setTimeout(bioOffer,300)}else{$("#lockMsg").textContent="الرمز غير صحيح";i.value=""}});
+  d.querySelector("form").addEventListener("submit",e=>{e.preventDefault();const i=$("#lockIn");pinVerify(i.value).then(ok=>{if(ok){d.remove();setTimeout(bioOffer,300)}else{$("#lockMsg").textContent="الرمز غير صحيح";i.value=""}})});
   if(!bio)setTimeout(()=>{const i=$("#lockIn");if(i)i.focus()},150)}
 function pinSheet(){
   const has=!!pinGet();
-  openSheet("<h2>قفل التطبيق</h2>"+'<p class="small muted">رمز من 4 إلى 8 أرقام يُطلب كل ما تفتح التطبيق على هذا الجهاز. لو نسيته: احذف التطبيق وثبّته من جديد، واربط المزامنة فترجع بياناتك.</p><form>'+(has?field("الرمز الحالي","cur","","password",'inputmode="numeric" autocomplete="off"'):"")+field(has?"الرمز الجديد (اتركه فاضي لإلغاء القفل)":"الرمز","p1","","password",'inputmode="numeric" autocomplete="off" maxlength="8"')+field("أعد كتابة الرمز","p2","","password",'inputmode="numeric" autocomplete="off" maxlength="8"')+actionsRow("حفظ")+"</form>",fd=>{
-    if(has&&pinHash(fd.cur)!==pinGet()){toast("الرمز الحالي غير صحيح");return false}
-    if(!fd.p1&&has){try{localStorage.removeItem(PINKEY);localStorage.removeItem(BIOKEY)}catch(e){}closeSheet(true);render();toast("انلغى القفل");return false}
-    if(!/^[0-9]{4,8}$/.test(fd.p1)){toast("الرمز لازم يكون 4 إلى 8 أرقام");return false}
-    if(fd.p1!==fd.p2){toast("الرمزين ما يتطابقون");return false}
-    try{localStorage.setItem(PINKEY,pinHash(fd.p1))}catch(e){toast("ما قدرت أحفظ الرمز");return false}
-    closeSheet(true);render();toast("تفعّل القفل على هذا الجهاز");return false})}
+  openSheet("<h2>قفل التطبيق</h2>"+'<p class="small muted">رمز من 4 إلى 8 أرقام يُطلب كل ما تفتح التطبيق على هذا الجهاز، ومحفوظ بتشفير قوي (PBKDF2). لو نسيته: احذف التطبيق وثبّته من جديد، واربط المزامنة فترجع بياناتك.</p><form>'+(has?field("الرمز الحالي","cur","","password",'inputmode="numeric" autocomplete="off"'):"")+field(has?"الرمز الجديد (اتركه فاضي لإلغاء القفل)":"الرمز","p1","","password",'inputmode="numeric" autocomplete="off" maxlength="8"')+field("أعد كتابة الرمز","p2","","password",'inputmode="numeric" autocomplete="off" maxlength="8"')+actionsRow("حفظ")+"</form>",fd=>{
+    (async()=>{
+      if(has&&!(await pinVerify(fd.cur||""))){toast("الرمز الحالي غير صحيح");return}
+      if(!fd.p1&&has){try{localStorage.removeItem(PINKEY);localStorage.removeItem(BIOKEY)}catch(e){}closeSheet(true);render();toast("انلغى القفل");return}
+      if(!/^[0-9]{4,8}$/.test(fd.p1)){toast("الرمز لازم يكون 4 إلى 8 أرقام");return}
+      if(fd.p1!==fd.p2){toast("الرمزين ما يتطابقون");return}
+      if(!(await pinSetV2(fd.p1))){toast("ما قدرت أحفظ الرمز");return}
+      closeSheet(true);render();toast("تفعّل القفل على هذا الجهاز بتشفير قوي")})();
+    return false})}
 function paidSheet(pid){
   const p=S.payments.find(x=>x.id===pid);if(!p)return;const it=byId(p.item),inf=PINFO[pid]||{};
   openSheet("<h2>دفعة "+esc(it?it.name:"")+'</h2><p class="muted">'+dLabel(p.date)+" "+p.date.slice(0,4)+" · "+M(p.amount)+(isDebt(it)?" · "+(p.closeFund?"من الصندوق":p.ptype==="exceptional"?"دفعة استثنائية":"قسط رقم "+inf.no)+" · الباقي بعدها "+M(inf.balAfter):"")+(p.note?" · "+esc(p.note):"")+'</p><div class="menu"><button class="btn danger" data-a="delpay">حذف هذي الدفعة</button><button class="btn" data-a="close">إغلاق</button></div>');
@@ -1651,6 +1686,8 @@ document.addEventListener("click",e=>{
     case"fixincome":{const ym=el.dataset.ym,cur=ymOf(todayStr());closeSheet(true);snooze=Date.now()+20*60000;repMode="income";repRange=ym===cur?"month":ym===addM(cur,-1)?"prev":"all";toast("صحّح اليوميات الغلط، وبعدها يرجع لك سؤال الفائض");if(location.hash!=="#reports")location.hash="reports";else render();break}
     case"up":case"down":{const i=S.order.indexOf(el.dataset.id),j=a==="up"?i-1:i+1;if(i<0||j<0||j>=S.order.length)break;[S.order[i],S.order[j]]=[S.order[j],S.order[i]];persist();render();const nx=nextSig();toast((a==="up"?"تقدّم":"تأخّر")+" في الترتيب"+(nx?" · الإقفال الجاي: "+nx.name+" "+mName(nx.ym):""),3500);break}
     case"settings":settingsSheet();break;
+    case"ics":exportICS();break;
+    case"webnotify":webNotifyEnable();break;
     case"testnotify":toast(Native.test()?"وصلك تنبيه تجريبي؟ إذا لا، فعّل الإشعارات للتطبيق من الإعدادات":"التنبيهات تشتغل في التطبيق على التابلت");break;
     case"export":exportData();break;
     case"import":importData();break;
