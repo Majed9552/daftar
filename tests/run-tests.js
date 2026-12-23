@@ -39,9 +39,15 @@ if(!adv||adv.type!=="close"||adv.it.id!=="d1")throw new Error("advise should pro
 autoRun();
 const ics=buildICS();
 if(!ics.includes("BEGIN:VCALENDAR")||!ics.includes("VALARM"))throw new Error("ICS broken");
+const spec={sadadUpdate:"chan-test-1",entries:{"2026-12-20":{inc:250,fuel:30,food:10,other:0,hrs:8}}};
+if(!applyChannelSpec(spec))throw new Error("channel spec not applied");
+if(!S.entries["2026-12-20"]||S.entries["2026-12-20"].inc!==250)throw new Error("channel entry missing");
+if(applyChannelSpec(spec))throw new Error("same ref applied twice");
+if(applyChannelSpec({sadadUpdate:"chan-test-1",entries:{"2026-12-20":{inc:999}}}))throw new Error("dup ref with new payload applied");
+if(S.entries["2026-12-20"].inc!==250)throw new Error("entry mutated by duplicate ref");
 const pv=parseVoice("دخل 300 بنزين 40 أكل 15");
 if(pv.inc!==300||pv.fuel!==40||pv.food!==15)throw new Error("parseVoice broken: "+JSON.stringify(pv));
 "OK"`;
 const out=vm.runInContext(driver,sb,{filename:"driver.js"});
 assert.strictEqual(out,"OK");
-console.log("ALL TESTS PASS: simulate fund-close month 1, installments payoff window, scoreAll range, advise=close, autoRun, ICS, parseVoice");
+console.log("ALL TESTS PASS: simulate fund-close month 1, installments payoff window, scoreAll range, advise=close, autoRun, ICS, parseVoice, channel entries idempotent");

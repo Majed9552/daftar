@@ -354,7 +354,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const num=v=>{const n=parseFloat(String(v??"").replace(/,/g,""));return isFinite(n)?n:0};
 const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
 const FUND="صندوق السداد";
-const APPV="3.6",APPN=360;
+const APPV="3.7",APPN=370;
 const TAX="مخصص الضريبة";
 
 /* ---------- storage + phone features (Android bridge, browser fallback) ---------- */
@@ -518,6 +518,57 @@ function syncSheet(){
     .catch(e=>{SY.token="";toast("ما تم الربط: "+String(e.message||e),6000)});
     return false})}
 
+/* ---------- the Haded update channel: a JSON file the app reads on every open and applies by itself ----------
+   The user pastes a channel URL once (settings, stored on this device only — nothing is baked into the code).
+   Intended target: a file such as data/updates.json inside the same private GitHub repo as the sync data,
+   read through the GitHub Contents API with a token of the same trust model as sync (or a raw URL + token).
+   The payload is one spec, a list, or {updates:[...]}. Each spec is a normal sadadUpdate for applySpec (plan
+   changes only) and may ALSO carry an "entries" section: daily log rows keyed by date ({inc,fuel,food,other,
+   hrs,note} as an object map or an array with date fields). Idempotency is two-level: a spec whose ref was
+   already applied (S.ref / CHAN.ref) is skipped whole, and entries are keyed by date so re-applying can never
+   duplicate a day — it can only set that day to the same values again. */
+const CHANKEY="sadad-chan";
+let CHAN=(()=>{try{return JSON.parse(localStorage.getItem(CHANKEY)||"null")}catch(e){return null}})()||{url:"",token:"",last:0,err:"",ref:""};
+const saveCHAN=()=>{try{localStorage.setItem(CHANKEY,JSON.stringify(CHAN))}catch(e){}};
+const chanOn=()=>!!CHAN.url;
+function mergeChannelEntries(en){
+  if(!en)return 0;let n=0;
+  const rows=Array.isArray(en)?en.map(x=>[x&&x.date,x]):Object.keys(en).map(d=>[d,en[d]]);
+  rows.forEach(([d,e])=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(d||"")||!e)return;
+    const ne={inc:num(e.inc),fuel:num(e.fuel),food:num(e.food),other:num(e.other),hrs:num(e.hrs),note:e.note||""};
+    if(canon(S.entries[d]||null)!==canon(ne)){S.entries[d]=ne;n++}});
+  return n}
+function applyChannelSpec(sp){
+  if(!sp||typeof sp!=="object")return false;
+  const ref=sp.sadadUpdate||sp.sadadCode||sp.sadadPlan;if(!ref)return false;
+  if(S.ref===ref||CHAN.ref===ref)return false;
+  if(!applySpec(sp))return false;
+  mergeChannelEntries(sp.entries);
+  CHAN.ref=ref;return true}
+let chanBusy=false,chanChecked=0;
+async function chanFetch(){
+  if(!chanOn()||chanBusy)return false;
+  const now=Date.now();if(now-chanChecked<60000)return false;chanChecked=now;chanBusy=true;let changed=false;
+  try{
+    const headers={};if(CHAN.token)headers.Authorization="Bearer "+CHAN.token;
+    const r=await fetch(CHAN.url+(CHAN.url.includes("?")?"&":"?")+"t="+now,{cache:"no-store",headers});
+    if(!r.ok)throw new Error("خطأ "+r.status);
+    let data=await r.json();
+    if(data&&data.content&&typeof data.content==="string")data=JSON.parse(b64d(data.content));
+    const list=Array.isArray(data)?data:(data.updates||[data]);
+    for(const sp of list)if(applyChannelSpec(sp))changed=true;
+    CHAN.last=Date.now();CHAN.err=""}
+  catch(e){CHAN.err=String(e&&e.message||e)}
+  chanBusy=false;saveCHAN();
+  if(changed){persist();render();toast("وصل تحديث عبر قناة الهدهد وانطبق على بياناتك",5000)}
+  return changed}
+const chanStatusText=()=>!chanOn()?"غير مربوطة. حط رابط ملف التحديثات مرة وحدة، وبعدها كل تحديث يوصلك عند الفتح لحاله.":CHAN.err?"آخر فحص فشل: "+CHAN.err:CHAN.ref?"مربوطة · آخر تحديث مطبّق: "+CHAN.ref+(CHAN.last?" · آخر فحص "+new Date(CHAN.last).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}):""):"مربوطة، بانتظار أول تحديث";
+function chanSheet(){
+  openSheet('<h2>قناة تحديثات الهدهد</h2><p class="small muted">رابط ملف JSON يقرأه التطبيق عند كل فتح ويطبّق أي تحديث جديد فيه لحاله (تعديلات خطة وقيود يومية). الأنسب: ملف داخل مستودعك الخاص عبر GitHub Contents API، بنفس رمز المزامنة أو رمز للقراءة فقط. الرابط والرمز ينحفظون على هذا الجهاز فقط.</p><form><div class="field"><label for="f_curl">رابط القناة (URL)</label><input id="f_curl" name="url" style="direction:ltr" placeholder="https://api.github.com/repos/you/repo/contents/data/updates.json" value="'+esc(CHAN.url)+'"></div><div class="field"><label for="f_ctok">رمز الوصول (اختياري)</label><input id="f_ctok" name="token" type="password" style="direction:ltr" autocomplete="off" value="'+esc(CHAN.token)+'"></div>'+actionsRow("حفظ وفحص الحين",chanOn()?'<button type="button" class="btn danger" data-a="chanoff">فصل القناة</button>':"")+"</form>",fd=>{
+    const url=fd.url.trim(),token=fd.token.trim();
+    if(!/^https:\/\//.test(url)){toast("اكتب رابط يبدأ بـ https");return false}
+    CHAN={...CHAN,url,token,err:""};saveCHAN();chanChecked=0;closeSheet(true);render();toast("انربطت القناة — جاري الفحص");
+    chanFetch();return false})}
 /* ---------- money in and out ---------- */
 const byId=id=>S.items.find(i=>i.id===id);
 const isDebt=it=>!!it&&it.kind==="debt";
@@ -1104,6 +1155,7 @@ function viewDebts(){
     h+='<section class="card"><h2>حجم العرض على الجوال</h2><p class="small muted">"مثل التابلت" يعرض نفس الترتيب بحجم أصغر. لو الخط صغير عليك اختر "وسط" أو "كبير".</p><div class="seg">'+[["compact","مثل التابلت"],["medium","وسط"],["normal","كبير (عمود واحد)"]].map(([v,l])=>'<button data-a="viewmode" data-v="'+v+'" aria-pressed="'+(vm===v)+'">'+l+"</button>").join("")+"</div></section>"}
   h+='<section class="card"><h2>التنبيهات</h2><p class="small muted">على التابلت (أندرويد) التنبيه يرن ويكرر الرنة لين تفتحه: الدفعات قبلها بـ 3 أيام كل 6 ساعات، واليومية 9 الليل ثم 12 الليل و6 الفجر. على الآيفون نظام iOS ما يسمح للتطبيق يجدول إشعارات بنفسه، فالحل العملي: صدّر الدفعات لتقويم الآيفون مرة وحدة — كل دفعة تصير حدث بتنبيه قبلها بـ 3 أيام ويوم ونفس اليوم، ويرن حتى والتطبيق مقفل. حدّث التصدير متى ما تغيّرت خطتك.</p><div class="btns"><button class="btn primary" data-a="ics">صدّر تذكيرات الدفعات لتقويم الآيفون</button><button class="btn" data-a="webnotify">فعّل إشعارات الويب</button><button class="btn" data-a="testnotify">جرّب التنبيه الحين</button></div></section>';
   h+='<section class="card"><div class="card-h"><h2>المزامنة بين الأجهزة</h2><span class="chip '+(syncOn()&&!SY.err?"done":"")+'">'+(syncOn()?"مفعّلة":"غير مفعّلة")+'</span></div><p class="small muted" id="syncStatus">'+esc(syncStatusText())+'</p><div class="btns"><button class="btn" data-a="syncsetup">'+(syncOn()?"إعدادات المزامنة":"فعّل المزامنة")+"</button>"+(syncOn()?'<button class="btn primary" data-a="syncnow">زامن الحين</button>':"")+"</div></section>";
+  h+='<section class="card"><div class="card-h"><h2>قناة تحديثات الهدهد</h2><span class="chip '+(chanOn()&&!CHAN.err?"done":"")+'">'+(chanOn()?"مربوطة":"غير مربوطة")+'</span></div><p class="small muted">'+esc(chanStatusText())+'</p><div class="btns"><button class="btn" data-a="chansetup">'+(chanOn()?"إعدادات القناة":"اربط القناة")+"</button>"+(chanOn()?'<button class="btn primary" data-a="channow">افحص الحين</button>':"")+"</div></section>";
   h+='<section class="card"><div class="card-h"><h2>قفل التطبيق</h2><span class="chip '+(pinGet()?"done":"")+'">'+(pinGet()?"مفعّل":"غير مفعّل")+'</span></div><p class="small muted">رمز سري يُطلب عند فتح التطبيق على هذا الجهاز، عشان ما أحد يشوف أرقامك.</p><div class="btns"><button class="btn" data-a="pin">'+(pinGet()?"غيّر الرمز أو ألغِ القفل":"فعّل القفل برمز")+"</button>"+(bioAvail()?'<button class="btn'+(bioGet()?"":" primary")+'" data-a="bio">'+(bioGet()?"ألغِ الفتح بالوجه أو البصمة":"فعّل الفتح بالوجه أو البصمة")+"</button>":"")+"</div>"+(bioGet()?'<p class="small muted">الفتح بالوجه أو البصمة مفعّل على هذا الجهاز، والرمز السري يبقى احتياط.</p>':bioAvail()?"":'<p class="small muted">الفتح بالوجه أو البصمة غير متاح هنا ('+bioWhy()+").</p>")+"</section>";
   {const sk=snapKeys().reverse();
    h+='<section class="card"><h2>النسخ الاحتياطية</h2><p class="small muted">التطبيق يحفظ نسخة تلقائية كل يوم على هذا الجهاز لآخر 7 أيام'+(syncOn()?"، وبياناتك كمان محفوظة في المزامنة":"")+'. لو خربت شي بالغلط، رجّع نسخة يوم سابق.</p>'+(sk.length?'<div class="fields"><div class="field"><label for="snapSel">نسخة يوم</label><select id="snapSel">'+sk.map(k=>'<option value="'+k+'">'+dLabel(k.slice(SNAP.length))+" "+k.slice(SNAP.length,SNAP.length+4)+"</option>").join("")+'</select></div><div class="field"><label>&nbsp;</label><button class="btn" data-a="snaprestore">رجّع هذي النسخة</button></div></div>':"")+'<div class="btns"><button class="btn" data-a="export">مشاركة نسخة يدوية</button><button class="btn" data-a="import">استرجاع نسخة يدوية</button><button class="btn danger" data-a="reset">رجوع للخطة الأصلية</button></div>'+(syncOn()?'<div class="btns"><button class="btn primary" data-a="backupnow">نسخة احتياطية خارجية الحين</button><button class="btn" data-a="cloudrestore">استرجاع آخر نسخة خارجية</button></div><p class="small muted">'+esc(bkStatusText())+"</p>":'<p class="small muted">فعّل المزامنة فوق، وتصير نسخة احتياطية تنحفظ تلقائياً كل يوم خارج الجهاز وتقدر تسترجعها بضغطة.</p>')+"</section>"}
@@ -1587,6 +1639,9 @@ document.addEventListener("click",e=>{
     case"tofund":toFundNow();break;
     case"advice":adviceSheet();break;
     case"syncsetup":syncSheet();break;
+    case"chansetup":chanSheet();break;
+    case"channow":chanChecked=0;toast("جاري فحص القناة...");chanFetch().then(c=>{if(!c)toast(CHAN.err?"ما تم الفحص: "+CHAN.err:"ما فيه تحديث جديد",4000);render()});break;
+    case"chanoff":CHAN={url:"",token:"",last:0,err:"",ref:CHAN.ref};saveCHAN();closeSheet(true);render();toast("انفصلت القناة على هذا الجهاز");break;
     case"pin":pinSheet();break;
     case"bio":{if(bioGet()){try{localStorage.removeItem(BIOKEY);localStorage.setItem(BIOKEY+"-no","1")}catch(e){}render();toast("انلغى الفتح بالوجه أو البصمة");break}
       if(!pinGet()){toast("فعّل القفل برمز أول، لأن الرمز هو الاحتياط",5000);pinSheet();break}
@@ -1643,7 +1698,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!$("#shee
 setInterval(()=>{if(!$("#sheetRoot .sheet")&&!document.hidden)render()},300000);
 setInterval(()=>{if(!document.hidden)syncNow(false)},60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){syncNow(false);checkUpdate()}});
-window.addEventListener("online",()=>{render();syncNow(false);checkUpdate()});
+window.addEventListener("online",()=>{render();syncNow(false);checkUpdate();chanFetch()});
 window.addEventListener("offline",()=>{if(!$("#sheetRoot .sheet"))render()});
 document.addEventListener("visibilitychange",()=>{if(document.hidden)hiddenAt=Date.now();else if(hiddenAt&&Date.now()-hiddenAt>120000)lockNow()});
 const P0=recIndex(S);migrate();
@@ -1654,6 +1709,7 @@ render();
 setTimeout(lookIntro,900);
 checkUpdate();
 syncNow(false);
+chanFetch();
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 </body>
