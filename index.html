@@ -354,7 +354,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const num=v=>{const n=parseFloat(String(v??"").replace(/,/g,""));return isFinite(n)?n:0};
 const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
 const FUND="صندوق السداد";
-const APPV="3.7",APPN=370;
+const APPV="3.8",APPN=380;
 const TAX="مخصص الضريبة";
 
 /* ---------- storage + phone features (Android bridge, browser fallback) ---------- */
@@ -817,6 +817,16 @@ function parseVoice(tx){
   const out={inc:0,fuel:0,food:0,other:0};let cur="inc";
   ev.forEach(e=>{if(e.k)cur=e.k;else out[cur]+=e.v});
   return out}
+/* pull the amount and the date out of OCR text from a receipt/document photo */
+function extractScan(text){
+  const t=String(text||"");let date="";
+  let m=t.match(/(20\d{2})[-\/](\d{1,2})[-\/](\d{1,2})/);
+  if(m)date=m[1]+"-"+pad(+m[2])+"-"+pad(+m[3]);
+  else{m=t.match(/(\d{1,2})[-\/](\d{1,2})[-\/](20\d{2})/);if(m){const a=+m[1],b=+m[2];date=a>12?m[3]+"-"+pad(b)+"-"+pad(a):m[3]+"-"+pad(a)+"-"+pad(b)}}
+  const clean=t.replace(/,/g,""),nums=[...clean.matchAll(/\d+\.\d{2}\b/g)].map(x=>num(x[0]));
+  let amount=0;const tm=clean.match(/(?:total|المجموع|مبلغ|amount|solde|balance)[^0-9]{0,14}(\d+\.\d{2})/i);
+  if(tm)amount=num(tm[1]);else if(nums.length)amount=Math.max(...nums);
+  return{amount,date:date||todayStr()}}
 let recog=null;
 function voiceFill(form){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -1109,10 +1119,14 @@ function viewDay(){
     field("التاريخ","date",t,"date",'max="'+t+'"')+
     '<div class="fields">'+field("الدخل (كل اللي اشتغلته)","inc",e.inc??"")+field("البنزين","fuel",e.fuel??"")+field("الأكل والشرب","food",e.food??"")+field("مصاريف ثانية (صيانة، غسيل...)","other",e.other??"")+field("ساعات الشغل (اختياري)","hrs",e.hrs??"")+"</div>"+
     '<div class="field"><label for="f_note">ملاحظة</label><input id="f_note" name="note" type="text" value="'+esc(e.note||"")+'"></div>'+
-    '<div id="dayNet" class="note info"></div><button class="btn primary">حفظ اليومية</button></form><div class="btns"><button type="button" class="btn small" data-a="extra">+ دخل إضافي غير الشغل (شيك، استرداد...)</button></div>'+(extras().length?'<div class="rows">'+extras().map(x=>'<div class="row tap" data-a="extra" data-id="'+x.id+'"><div class="when"><b class="num">'+dDay(x.date)+"</b>"+MONTHS[+x.date.slice(5,7)-1]+'</div><div class="what"><div>'+esc(x.name)+'</div><div class="chips"><span class="chip '+(x.status==="ok"?"done":x.status==="no"?"late":"moved")+'">'+(x.status==="ok"?"انصرف":x.status==="no"?"انرفض":"متوقع")+'</span></div></div><div class="amt">'+M(x.amount)+"</div></div>").join("")+"</div>":"")+(liv?'<p class="small muted">الأكل والشرب ينخصم من ميزانية المعيشة ('+money(plannedFor(livingItem(),ym))+" بالشهر). باقي منها هذا الشهر "+M(Math.max(0,plannedFor(livingItem(),ym)-paidIn(livingItem().id,ym)))+".</p>":"")+"</section>";
+    '<div id="dayNet" class="note info"></div><button class="btn primary">حفظ اليومية</button></form><div class="btns"><button type="button" class="btn small" data-a="scan">📷 صوّر فاتورة أو مستند</button><button type="button" class="btn small" data-a="extra">+ دخل إضافي غير الشغل (شيك، استرداد...)</button></div>'+(extras().length?'<div class="rows">'+extras().map(x=>'<div class="row tap" data-a="extra" data-id="'+x.id+'"><div class="when"><b class="num">'+dDay(x.date)+"</b>"+MONTHS[+x.date.slice(5,7)-1]+'</div><div class="what"><div>'+esc(x.name)+'</div><div class="chips"><span class="chip '+(x.status==="ok"?"done":x.status==="no"?"late":"moved")+'">'+(x.status==="ok"?"انصرف":x.status==="no"?"انرفض":"متوقع")+'</span></div></div><div class="amt">'+M(x.amount)+"</div></div>").join("")+"</div>":"")+(liv?'<p class="small muted">الأكل والشرب ينخصم من ميزانية المعيشة ('+money(plannedFor(livingItem(),ym))+" بالشهر). باقي منها هذا الشهر "+M(Math.max(0,plannedFor(livingItem(),ym)-paidIn(livingItem().id,ym)))+".</p>":"")+"</section>";
   h+='<section class="card"><div class="card-h"><h2>آخر الأيام</h2><a class="small" href="#reports" data-a="rep" data-v="income" style="color:var(--accent)">كل السجل</a></div>';
   h+=keys.length?'<div class="tablewrap"><table><thead><tr><th>اليوم</th><th>الدخل</th><th>المصاريف</th><th>الصافي</th></tr></thead><tbody>'+keys.map(k=>{const x=S.entries[k];return '<tr data-a="editday" data-d="'+k+'" style="cursor:pointer"><td>'+dLabel(k)+'</td><td class="n">'+money(x.inc)+'</td><td class="n">'+money(num(x.fuel)+num(x.food)+num(x.other))+'</td><td class="n"><b>'+money(netOf(x))+"</b></td></tr>"}).join("")+"</tbody></table></div>":'<div class="empty">ما فيه أيام مسجلة بعد. أول يومية تسجلها تظهر هنا.</div>';
-  return h+"</section>"}
+  return h+'</section><section class="card"><h2>مساعدة: 3 طرق تدخل فيها أرقامك — كلها داخل التطبيق نفسه</h2><div class="rows">'
+  +'<div class="row"><div class="when"><b style="font-size:13px">١</b></div><div class="what"><div>يدوي</div><div class="small" style="font-weight:400">نموذج اليومية فوق: دخل وبنزين وأكل ومصاريف ثانية، واحفظ.</div></div><div></div></div>'
+  +'<div class="row tap" data-a="quick"><div class="when"><b style="font-size:13px">٢</b></div><div class="what"><div>صوتي — إدخال سريع</div><div class="small" style="font-weight:400">اضغط وقول: «دخل 300، بنزين 40، أكل 15» والتطبيق يوزعها على الخانات. تشتغل من داخل التطبيق مباشرة (متصفحات تدعم التعرف الصوتي)، وتراجع قبل الحفظ.</div></div><div class="amt">‹</div></div>'
+  +'<div class="row tap" data-a="scan"><div class="when"><b style="font-size:13px">٣</b></div><div class="what"><div>تصوير فاتورة أو مستند</div><div class="small" style="font-weight:400">صوّر الإيصال أو الكشف، التطبيق يقرأ المبلغ والتاريخ ويجهز القيد — تأكيدك أنت قبل الحفظ.</div></div><div class="amt">‹</div></div>'
+  +"</div></section>"}
 const nextSig=()=>{const e=(SIM&&SIM.events||[]).find(x=>x.type==="close"||x.type==="goal");return e?{id:e.id,name:e.name,ym:e.ym}:null};
 function wireDay(){
   const f=$("#dayForm");if(!f)return;
@@ -1437,6 +1451,26 @@ function extraSheet(id){
     if(!id){S.extras=extras();S.extras.push(y)}
     done(fd.status==="ok"?"انضاف "+money(y.amount)+" لنقدك":fd.status==="no"?"انشال من الخطة":"انحفظ كدخل متوقع")});
   const del=$("#delX");if(del)del.onclick=()=>{S.extras=S.extras.filter(y=>y.id!==id);done("انحذف")}}
+/* ---------- scan a bill/document: camera/gallery -> on-device OCR (Tesseract.js loaded on demand only) ----------
+   The base app stays library-free; the OCR library is fetched from a CDN the first time you scan, runs in the
+   browser, and only fills a review form — nothing is ever saved without your confirmation. */
+function scanSheet(){
+  openSheet('<h2>تصوير فاتورة أو مستند</h2><p class="small muted">صوّر بالكاميرا أو اختر صورة من المعرض. التطبيق يقرأها على جهازك ويستخرج المبلغ والتاريخ، وبعدها تراجع وتأكد قبل الحفظ. أول تصوير يحتاج إنترنت لتحميل مكتبة القراءة (مرة وحدة).</p><div class="field"><label for="scanFile">الصورة</label><input id="scanFile" type="file" accept="image/*"></div><div id="scanOut"></div><div class="btns" style="justify-content:flex-end"><button class="btn" data-a="close">إغلاق</button></div>');
+  const fi=$("#scanFile");fi.onchange=()=>{const f=fi.files&&fi.files[0];if(f)scanRead(f)}}
+async function scanRead(file){
+  const out=$("#scanOut");if(out)out.innerHTML='<div class="note info">جاري قراءة الصورة...</div>';
+  try{
+    if(!window.Tesseract)await new Promise((res,rej)=>{const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.0.5/dist/tesseract.min.js";sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)});
+    let r;try{r=await Tesseract.recognize(file,"ara+eng")}catch(e){r=await Tesseract.recognize(file,"eng")}
+    scanReview(extractScan(r.data&&r.data.text||""));
+  }catch(e){if(out)out.innerHTML='<div class="note bad">ما قدرت أقرأ الصورة — تأكد من الإنترنت وجرّب صورة أوضح، أو سجّلها يدويًا.</div>'}}
+function scanReview(got){
+  openSheet('<h2>راجع القيد قبل الحفظ</h2><p class="small muted">هذا اللي انقرأ من الصورة. صحّح أي رقم — ما ينحفظ شي إلا بضغطك على حفظ.</p><form><div class="field"><label for="f_st">نوع القيد</label><select id="f_st" name="stype"><option value="exp">مصروف يومية</option><option value="pay">دفعة دين</option></select></div><div class="fields">'+field("المبلغ","amount",got.amount||"")+field("التاريخ","date",got.date,"date")+'</div><div class="field" id="catWrap"><label for="f_cat">خانة المصروف</label><select id="f_cat" name="cat"><option value="other">مصاريف ثانية</option><option value="fuel">بنزين</option><option value="food">أكل وشرب</option></select></div><div class="field" id="debtWrap" hidden><label for="f_sitem">الدين</label><select id="f_sitem" name="sitem">'+debtOptions(null)+'</select></div><div class="field"><label for="f_snote">ملاحظة</label><input id="f_snote" name="note" value="من تصوير مستند"></div>'+actionsRow("حفظ القيد")+"</form>",fd=>{
+    const a=num(fd.amount);if(a<=0){toast("اكتب المبلغ");return false}
+    if(fd.stype==="pay"){const it=byId(fd.sitem);if(!it){toast("اختر الدين");return false}if(a>curBal(it)+0.5){toast("المبلغ أكبر من رصيد الدين ("+money(curBal(it))+")");return false}
+      S.payments.push({id:uid(),item:it.id,amount:a,date:fd.date||todayStr(),note:fd.note||"",ptype:"regular",for:ymOf(fd.date||todayStr())});done("انسجلت دفعة "+it.name+" · الباقي "+money(curBal(it)))}
+    else{const d=fd.date||todayStr(),e=S.entries[d]||{inc:0,fuel:0,food:0,other:0,hrs:0,note:""};e[fd.cat]=num(e[fd.cat])+a;if(fd.note)e.note=fd.note;S.entries[d]=e;done("انضاف المصروف ليومية "+dLabel(d))}});
+  const f=$("#sheetRoot form"),tg=()=>{const pay=f.stype.value==="pay";$("#catWrap").hidden=pay;$("#debtWrap").hidden=!pay};f.stype.addEventListener("change",tg);tg()}
 function reconSheet(id){
   const d=byId(id);if(!d)return;const b=curBal(d);
   openSheet("<h2>مطابقة مع كشف الحساب: "+esc(d.name)+'</h2><p class="small muted">اكتب الرصيد المكتوب في آخر كشف أو في تطبيق البنك. التطبيق يصحح رصيده، ويعتبر الفرق فوائد ورسوم.</p><div class="rows"><div class="row"><div></div><div class="what">الرصيد في التطبيق</div><div class="amt">'+M(b)+"</div></div></div><form>"+field("الرصيد الفعلي في الكشف","actual",Math.round(b*100)/100)+field("تاريخ الكشف","date",todayStr(),"date",'max="'+todayStr()+'"')+'<p class="small muted" id="rcNote"></p>'+actionsRow("طابق")+"</form>",fd=>{
@@ -1654,6 +1688,7 @@ document.addEventListener("click",e=>{
     case"copy":{const ta=document.getElementById(el.dataset.t);if(!ta)break;const ok=()=>toast("انتسخ النص");try{navigator.clipboard.writeText(ta.value).then(ok,()=>{ta.select();try{document.execCommand("copy");ok()}catch(e){toast("حدّد النص وانسخه يدوياً")}})}catch(e){ta.select();try{document.execCommand("copy");ok()}catch(e2){toast("حدّد النص وانسخه يدوياً")}}break}
     case"snaprestore":{const sel=$("#snapSel");if(!sel)break;const k=sel.value;confirmSheet("ترجّع نسخة "+dLabel(k.slice(SNAP.length))+"؟ التعديلات اللي بعدها تروح.","رجّع النسخة",()=>{try{const o=JSON.parse(localStorage.getItem(k));if(!o||!o.items)throw 0;S=o;migrate();done("رجعت نسخة "+dLabel(k.slice(SNAP.length)))}catch(e){toast("ما قدرت أقرأ النسخة")}});break}
     case"quick":quickSheet();break;
+    case"scan":scanSheet();break;
     case"voice":{const f=$("#quickForm");if(f)voiceFill(f);break}
     case"weekly":weeklySheet();break;
     case"weekdone":S.weekSeen=weekKey();persist();closeSheet(true);render();break;
