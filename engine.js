@@ -116,3 +116,146 @@ function autoRun(){
   if(autoOn("fund"))for(let g=0;g<36;g++){const ym=decisionYm();if(!ym||ym>=cur)break;const sp=surplusFor(ym);if(sp>0){S.reserves.push({id:uid(),date:t,amount:sp,kind:"in",purpose:FUND,auto:true,note:"فائض "+mName(ym)});msgs.push("تحوّل فائض "+mName(ym)+" ("+money(sp)+") للصندوق")}closeThrough(ym);if(!msgs.length)msgs.push("")}
   if(!msgs.length)return null;
   persist();return msgs.filter(Boolean).join(" · ")}
+
+/* ---------- advisor (المرشد): deterministic guidance built only from Majed's own data and his standing
+   rules. Pure functions: they read S + the shared helpers and never mutate anything. Every number an
+   insight shows carries its derivation in `calc`, so nothing appears from nowhere. The UI renders
+   advisorReport(); pushReminders() consumes report.notify for local notifications. ---------- */
+const advR2=x=>Math.round((+x||0)*100)/100;
+const advNorm=s=>String(s||"").toLowerCase().replace(/[\u064B-\u0652\u0640]/g,"");
+/* an item Majed postponed by his own decision (Toyota arrears -> early January) must never be alarmed
+   as overdue: the deferral is explicit state when present, and his channel notes carry "بقرار/قرار ماجد" */
+function advDeferredOf(x){
+  if(!x)return false;
+  if(x.state==="deferred")return true;
+  if(x.deferredTo||x.newDue||x.decision||x.decisionRef||x.deferred===true)return true;
+  return /بقرار|قرار ماجد|مرحّل|مؤجّل|مرحل|مؤجل/.test(String(x.note||""))}
+/* one status language for the whole app (the same states the colour system paints):
+   paid أخضر · covered أزرق · open برتقالي · upcoming أحمر · overdue أحمر وامض · deferred مؤجل بقرار */
+function advStatusOf(x,today){
+  /* mirrors the app's one status language (STATUS_META/statusFor in index.html), with one superset:
+     deferral is also read from Majed's channel notes ("بقرار ماجد"), because his live December data
+     carries the decision in the note. A deferred item is judged ONLY by its new date: shielded before
+     it, a live problem after it — never judged by the cancelled old date. */
+  const amt=num(x.amount),sa=num(x.setAside),date=x.deferredTo||x.newDue||x.due||x.date||null;
+  if(x.state==="closed"||x.paid===true||x.done===true)return{status:"paid",label:"مدفوع ومقفل",date};
+  const def=advDeferredOf(x);
+  if(def&&(!date||date>=today))return{status:"deferred",label:"مؤجل بقراري",date};
+  if(amt>0&&sa>=amt-0.005)return{status:"covered",label:"مغطّى — كاشه موجود",date};
+  if(date&&date<today)return{status:"late",label:"متأخر",date};
+  if(x.state==="open")return{status:"open",label:"جارٍ تجنيبه",date};
+  if(def)return{status:"deferred",label:"مؤجل بقراري",date};
+  return{status:"next",label:"قادم",date}}
+/* Majed's actual daily pace from his own log: net of the most recent entry days (up to 7, inside the
+   last 21 days); falls back to this month's entry days. null when the log is too thin to derive from. */
+function advPace(today){
+  const days=Object.keys(S.entries||{}).filter(d=>d<=today).sort().reverse();
+  const recent=days.filter(d=>diffDays(d,today)<=21).slice(0,7);
+  const use=recent.length>=3?recent:days.filter(d=>ymOf(d)===ymOf(today));
+  if(use.length<3)return null;
+  const total=use.reduce((a,d)=>a+netOf(S.entries[d]),0);
+  return{perDay:advR2(total/use.length),days:use.length,total:advR2(total),
+    basis:"آخر "+use.length+" أيام مسجلة ("+dLabel(use[use.length-1])+" – "+dLabel(use[0])+"): صافي "+money(total)}}
+/* standing rules that belong to one creditor/item, matched on the item's own name tokens + known aliases */
+const ADV_ALIASES=[["سكوشيا","scotiabank","سكوشيابنك"],["intact","إن تاكت"],["البنك الوطني","الوطني","national bank"],["تويوتا","toyota"],["الإيجار","الايجار","rent"],["انيتايم","anytime"],["الرخصة","رخصة"]];
+function advRulesFor(name){
+  const n=advNorm(name),rules=S.rules||[];
+  /* alias groups only — free tokens (بنك، دفعة، ديسمبر) are too common and would attach rules to the
+     wrong creditor; a rule surfaces for an item only when they share a creditor alias */
+  const groups=ADV_ALIASES.filter(g=>g.some(a=>n.includes(advNorm(a))));
+  if(!groups.length)return[];
+  return rules.filter(r=>{const rn=advNorm(r);
+    return groups.some(g=>g.some(a=>rn.includes(advNorm(a))))})}
+function advisorReport(opts){
+  opts=opts||{};
+  const today=opts.today||todayStr(),hour=opts.hour!=null?opts.hour:new Date().getHours();
+  const muted=new Set(opts.muted||[]),limit=opts.limit||4,ym=ymOf(today);
+  const sp=S.sprint||{},queue=(sp.queue||[]).filter(x=>x.state!=="closed"),upcoming=sp.upcoming||[];
+  const pace=advPace(today);
+  /* ----- focus: the one open item (else the first not-yet-covered queue item) ----- */
+  const openIt=queue.find(x=>x.state==="open")||queue.find(x=>num(x.setAside)<num(x.amount)-0.005)||null;
+  let focus=null;
+  if(openIt){
+    const amt=num(openIt.amount),sa=Math.min(amt,num(openIt.setAside)),left=advR2(amt-sa);
+    const deadline=openIt.deferredTo||openIt.newDue||openIt.due||dateIn(ym,dim(ym)),daysLeft=Math.max(0,diffDays(today,deadline));
+    const reqPerDay=left>0?advR2(left/(daysLeft+1)):0;
+    const projDate=pace&&pace.perDay>0&&left>0?addDays(today,Math.ceil(left/pace.perDay)):null;
+    const projDelta=projDate?diffDays(deadline,projDate):null; /* >0 closes late, <0 early */
+    const goalTotal=Math.min(200,left);
+    focus={key:openIt.key||"",name:openIt.name,amount:amt,setAside:sa,left,deadline,daysLeft,reqPerDay,
+      pace:pace?pace.perDay:null,paceBasis:pace?pace.basis:null,projDate,projDelta,
+      todayGoal:{am:Math.min(100,goalTotal),pm:advR2(goalTotal-Math.min(100,goalTotal)),total:goalTotal},
+      headline:"ركّز اليوم على "+openIt.name+": هدف اليوم "+money(goalTotal)+" (100 صباحي + 100 مسائي) — جنّبت "+money(sa)+" من "+money(amt)+" وباقي "+money(left),
+      why:pace?("بمعدّلك الفعلي "+money(pace.perDay)+" باليوم ("+pace.basis+") يقفل البند "+(projDate?dLabel(projDate):"—")+" — "+(projDelta>0?"بعد موعده "+dLabel(deadline)+" بـ "+projDelta+" يوم":projDelta<0?"قبل موعده "+dLabel(deadline)+" بـ "+(-projDelta)+" يوم":"في موعده "+dLabel(deadline)+" بالضبط")+". المطلوب لموعدِه: "+money(reqPerDay)+" باليوم ("+money(left)+" ÷ "+(daysLeft+1)+" يوم)")
+              :"ما فيه يوميات كافية لحساب معدّلك الفعلي — سجّل دخل أيامك ويحسب لك المرشد توقّع الإقفال والمطلوب باليوم."}}
+  /* ----- dues inside the next 7 days (plus anything already overdue), one status language ----- */
+  const dues=[];
+  const pushDue=(name,amount,setAside,date,state,note,src)=>{
+    if(!date)return;const daysLeft=diffDays(today,date);
+    if(daysLeft>7)return;
+    const st=advStatusOf({amount,setAside,state,due:date,note},today);
+    dues.push({name,amount:num(amount),setAside:num(setAside),left:advR2(Math.max(0,num(amount)-num(setAside))),
+      date,daysLeft,status:st.status,label:st.label,src})};
+  queue.forEach(x=>pushDue(x.name,x.amount,x.setAside,x.deferredTo||x.newDue||x.due,x.state,x.note,"queue"));
+  upcoming.forEach(u=>pushDue(u.name,u.amount,0,u.deferredTo||u.newDue||u.date,null,u.note,"upcoming"));
+  dues.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:b.amount-a.amount);
+  /* ----- alerts, ranked: overdue -> duplicate -> critical -> cluster -> pace -> surplus -> rule -> info ----- */
+  const alerts=[],notify=[];
+  const add=(cat,sev,title,why,calc,extra)=>{if(!muted.has(cat))alerts.push(Object.assign({cat,sev,title,why,calc},extra||{}))};
+  dues.filter(d=>d.status==="late").forEach(d=>{
+    add("overdue",0,"ركّز على "+d.name+" — تجاوز موعده بـ "+(-d.daysLeft)+" يوم",
+      "هذا البند فات تاريخه ("+dLabel(d.date)+") وما اندفع ولا تغطّى، ولسا ما قررت تأجيله — المرشد يبقيه وامضًا لين تحسمه: تدفعه هذا الشهر أو تأجّله بقرارك.",
+      "المبلغ "+money(d.amount)+" · المستحق من "+dLabel(d.date),{date:d.date});
+    notify.push({date:d.date,text:d.name+" · "+money(d.amount)+" · متأخر من "+dLabel(d.date)})});
+  /* duplicate-payment protection: this month already paid in full, yet a dated obligation still stands */
+  const paidCover=(it)=>{
+    if(!it)return null;const planned=plannedFor(it,ym),paid=paidIn(it.id,ym);
+    if(!(planned>0&&paid>=planned-0.5))return null;
+    const last=(S.payments||[]).filter(p=>p.item===it.id&&ymOf(p.date)===ym).sort((a,b)=>a.date<b.date?1:-1)[0];
+    return last?{paid:advR2(paid),planned:advR2(planned),last}:null};
+  const dupSeen=new Set();
+  (S.planned||[]).forEach(p=>{
+    const it=byId(p.item);if(!it||ymOf(p.date)!==ym||dupSeen.has(it.id))return;
+    if((S.payments||[]).some(x=>x.pid&&x.pid===p.id))return; /* that planned line was itself paid */
+    const cov=paidCover(it);if(!cov)return;dupSeen.add(it.id);
+    add("duplicate",1,it.name+" اندفع "+dLabel(cov.last.date)+" ("+money(cov.last.amount)+") — لا تدفع ثانية",
+      "سطر "+dLabel(p.date)+" ("+money(p.amount)+") لساته واقف، بس دفعة هذا الشهر مسجلة وغطّت المخطط كامل.",
+      "مدفوع في "+ym.slice(0,4)+"-"+ym.slice(5,7)+": "+money(cov.paid)+" من مخطط "+money(cov.planned),{date:p.date})});
+  upcoming.forEach(u=>{
+    if(!u.date||ymOf(u.date)!==ym)return;
+    const it=(S.items||[]).find(i=>advNorm(i.name)===advNorm(u.name));
+    if(!it||dupSeen.has(it.id))return;const cov=paidCover(it);if(!cov)return;dupSeen.add(it.id);
+    add("duplicate",1,it.name+" اندفع "+dLabel(cov.last.date)+" ("+money(cov.last.amount)+") — لا تدفع ثانية",
+      "بند «"+u.name+"» بتاريخ "+dLabel(u.date)+" لساته ظاهر كمستحق، بس دفعة هذا الشهر مسجلة وغطّت المخطط كامل.",
+      "مدفوع هذا الشهر: "+money(cov.paid)+" من مخطط "+money(cov.planned),{date:u.date})});
+  dues.filter(d=>d.status!=="late"&&d.status!=="covered"&&d.status!=="deferred"&&d.status!=="paid"&&d.daysLeft>=0&&d.daysLeft<=3).forEach(d=>{
+    add("critical",2,d.name+" يستحق "+dLabel(d.date)+" — كاشه غير جاهز",
+      "باقي "+d.daysLeft+" يوم على الموعد والمغطّى منه "+money(d.setAside)+" من "+money(d.amount)+" — ركّز تجنيبك عليه قبل أي بند ثاني.",
+      "باقي غير مغطّى "+money(d.left)+" ÷ "+(d.daysLeft+1)+" يوم = "+money(d.left/(d.daysLeft+1))+" باليوم",{date:d.date});
+    notify.push({date:d.date,text:d.name+" · "+money(d.amount)+" · يستحق "+dLabel(d.date)})});
+  {const win=dues.filter(d=>d.daysLeft>=0&&d.daysLeft<=7),unc=advR2(win.reduce((a,d)=>a+d.left,0));
+   if(pace&&unc>0.5){const expected=advR2(Math.max(0,freeCash())+pace.perDay*7);
+    if(unc>expected+0.5)add("cluster",3,"استحقاقات الأسبوع الجاي أثقل من دخلك المتوقع",
+      "مجموع غير المغطّى المستحق خلال 7 أيام "+money(unc)+"، والمتوقع توفره "+money(expected)+" — الفرق "+money(unc-expected)+" لازم يتقرر الحين: قدّم بندًا أو أجّل بندًا بقرارك.",
+      "غير المغطّى: "+win.map(d=>d.name+" "+money(d.left)).join(" + ")+" = "+money(unc)+" · المتوقع: نقد حر "+money(Math.max(0,freeCash()))+" + معدّل "+money(pace.perDay)+" × 7 = "+money(expected),{})}}
+  if(focus&&pace&&focus.projDelta>0)
+    add("pace",4,"وتيرتك الحالية توصّل "+focus.name+" بعد موعده",
+      "بمعدّلك الفعلي "+money(pace.perDay)+" باليوم يقفل البند "+dLabel(focus.projDate)+"، وموعدُه "+dLabel(focus.deadline)+" — الفرق "+focus.projDelta+" يوم.",
+      "باقي "+money(focus.left)+" ÷ معدّل "+money(pace.perDay)+" = "+Math.ceil(focus.left/pace.perDay)+" يوم · المطلوب لموعدِه "+money(focus.reqPerDay)+" باليوم",{});
+  if(num(sp.surplus)>0.5)
+    add("surplus",5,"فائض "+money(sp.surplus)+" بانتظار قرارك: أي بند نفتح تاليًا؟",
+      "البنود كلها مغطاة والفائض واقف — التطبيق ما يفتح بندًا من نفسه."+(upcoming.length?" المرشحون بالترتيب: "+upcoming.slice(0,3).map(u=>u.name).join("، ")+".":""),
+      "فائض السباق المسجل: "+money(sp.surplus),{});
+  {const seen=new Set();let ruleCount=0;
+   const cand=[...(focus?[{name:focus.name}]:[]),...dues];
+   for(const c of cand){if(ruleCount>=3)break;if(seen.has(c.name))continue;seen.add(c.name);
+     for(const r of advRulesFor(c.name)){if(ruleCount>=3)break;
+       add("rule",6,"قاعدتك الثابتة عند "+c.name,"«"+r+"»","من قواعدك الثابتة المسجلة في التطبيق",{});
+       ruleCount++}}}
+  if(hour>=17&&!S.entries[today])
+    add("noentry",7,"اليوم بلا قيد دخل لحد الآن",
+      "سجّل شفت اليوم — حتى لو صفر — عشان يبقى حساب المرشد لوتيرتك وتوقّع الإقفال دقيقًا.",
+      "آخر يوم مسجل: "+(Object.keys(S.entries||{}).filter(d=>d<today).sort().pop()?dLabel(Object.keys(S.entries).filter(d=>d<today).sort().pop()):"لا يوجد"),{});
+  alerts.sort((a,b)=>a.sev-b.sev||String(a.date||"").localeCompare(String(b.date||"")));
+  return{today,focus,dues,pace:pace?{perDay:pace.perDay,basis:pace.basis}:null,
+    alerts:alerts.slice(0,limit),more:Math.max(0,alerts.length-limit),all:alerts,notify}}
