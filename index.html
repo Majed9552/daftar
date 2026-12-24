@@ -398,7 +398,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const num=v=>{const n=parseFloat(String(v??"").replace(/,/g,""));return isFinite(n)?n:0};
 const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
 const FUND="صندوق السداد";
-const APPV="4.1",APPN=410;
+const APPV="4.2",APPN=420;
 const TAX="مخصص الضريبة";
 
 /* ---------- storage + phone features (Android bridge, browser fallback) ---------- */
@@ -884,6 +884,10 @@ function buildICS(){
     +"BEGIN:VALARM\r\nACTION:DISPLAY\r\nTRIGGER:-P3D\r\nDESCRIPTION:"+ei(l.name)+"\r\nEND:VALARM\r\n"
     +"BEGIN:VALARM\r\nACTION:DISPLAY\r\nTRIGGER:-P1D\r\nDESCRIPTION:"+ei(l.name)+"\r\nEND:VALARM\r\n"
     +"BEGIN:VALARM\r\nACTION:DISPLAY\r\nTRIGGER:PT0H\r\nDESCRIPTION:"+ei(l.name)+"\r\nEND:VALARM\r\nEND:VEVENT\r\n"});
+  try{advisorReport({muted:[],limit:99}).notify.forEach((n,i)=>{o+="BEGIN:VEVENT\r\nUID:daftar-adv-"+n.date+"-"+i+"@sadad\r\nDTSTAMP:"+dt(t)+"Z\r\nDTSTART:"+dt(n.date)+"\r\nSUMMARY:"+ei("تنبيه المرشد: "+n.text)+"\r\n"
+    +"BEGIN:VALARM\r\nACTION:DISPLAY\r\nTRIGGER:-P3D\r\nDESCRIPTION:"+ei(n.text)+"\r\nEND:VALARM\r\n"
+    +"BEGIN:VALARM\r\nACTION:DISPLAY\r\nTRIGGER:-P1D\r\nDESCRIPTION:"+ei(n.text)+"\r\nEND:VALARM\r\n"
+    +"BEGIN:VALARM\r\nACTION:DISPLAY\r\nTRIGGER:PT0H\r\nDESCRIPTION:"+ei(n.text)+"\r\nEND:VALARM\r\nEND:VEVENT\r\n"})}catch(e){}
   return o+"END:VCALENDAR\r\n"}
 function exportICS(){
   const ics=buildICS();
@@ -914,6 +918,9 @@ function pushReminders(){
   S.items.filter(d=>isDebt(d)&&d.call&&curBal(d)>0.5).forEach(d=>{const ym=ymOf(t),cd=dateIn(ym,d.call.day);if(diffDays(t,cd)<=2&&cd>=addDays(t,-5)&&plannedFor(d,ym)-paidIn(d.id,ym)>0.5&&!(S.contacts||[]).some(c=>c.item===d.id&&c.date>=addDays(cd,-3)&&ymOf(c.date)===ym))list.push({s:toDate(cd,9).getTime(),t:"اتصل بـ "+d.call.who+" قبل دفعة "+d.name})});
   S.items.filter(d=>isDebt(d)&&d.critical&&curBal(d)>0.5).forEach(d=>{const l=(SIM.months[0].lines||[]).concat((SIM.months[1]||{lines:[]}).lines).find(x=>x.item===d.id&&x.kind==="min"&&!x.skipped&&x.amount>0.5);if(l&&diffDays(t,l.date)<=7&&diffDays(t,l.date)>3)list.push({s:toDate(addDays(l.date,-7),9).getTime(),t:"حرج: "+d.name+" "+money(l.amount)+" يوم "+dLabel(l.date)+" · لا تفوّتها"})});
   const fr=adviceSnoozed()?null:fundReady();if(fr)list.push({s:Date.now()-60000,t:"صندوق السداد يكفي "+(isGoal(fr)?"للهدف: ":"تقفل ")+fr.name+" ("+money(curBal(fr))+")"});
+  /* advisor: sprint dues turning critical (<=3 days, cash not ready) ring through the same bridge list */
+  try{advisorReport({muted:(S.settings&&S.settings.advMuted)||[],limit:99}).notify.forEach(n=>{
+    list.push({s:toDate(addDays(n.date,-3),9).getTime(),t:n.text})})}catch(e){}
   list.sort((a,b)=>a.s-b.s);
   const json=JSON.stringify(list.slice(0,40));
   if(json!==lastRem){lastRem=json;Native.reminders(json)}}
@@ -1164,6 +1171,8 @@ function buildAlerts(){
   const y=addDays(t,-1);
   if(y>=S.startDate&&!S.entries[y])out.push({lvl:"",tag:"يومية",title:"ما سجلت يومية "+dLabel(y),sub:"سجّلها حتى لو صفر عشان الحساب يكون دقيق.",go:()=>{location.hash="day";setTimeout(()=>{const f=$("#dayForm");if(f){f.date.value=y;f.date.dispatchEvent(new Event("input",{bubbles:true}))}},350)}});
   S.items.filter(it=>it.renew&&curBal(it)<=0.5&&!S.items.some(b=>b.kind==="bill"&&String(b.id).startsWith("pol-"))).forEach(it=>out.push({lvl:"",tag:"تأمين",title:"خلص "+it.name,sub:"اضغط تضيف وثيقة التأمين الجديدة وقسطها.",go:()=>policySheet()}));
+  /* the advisor (engine.js advisorReport): sprint guidance with its derivation, ranked with the rest */
+  try{advisorReport({muted:(S.settings&&S.settings.advMuted)||[],limit:99}).all.forEach(x=>out.push({lvl:x.sev<=1?"over":x.sev<=3?"soon":"",tag:"مرشد",title:x.title,sub:x.why+" ("+x.calc+")",go:()=>{location.hash="home"}}))}catch(e){}
   return out}
 const alertRow=(a,i)=>'<div class="row tap alert-row '+a.lvl+'" data-a="alert" data-i="'+i+'"><div class="when"><b style="font-size:13px">'+a.tag+'</b></div><div class="what"><div>'+esc(a.title)+'</div><div class="small" style="font-weight:400">'+esc(a.sub)+'</div></div><div class="amt" aria-hidden="true">‹</div></div>';
 function todoCard(){
@@ -1177,6 +1186,25 @@ function viewAlerts(){
   return h}
 
 /* ---------- views ---------- */
+/* ---------- the advisor card (مرشدك اليوم): renders advisorReport() from engine.js ---------- */
+const ADV_CATS={overdue:"المتأخرات",duplicate:"حماية الدفع المكرر",critical:"المهل القريبة",cluster:"تعارض المواعيد",pace:"الوتيرة",surplus:"قرار الفائض",rule:"القواعد الثابتة",noentry:"تذكير اليومية"};
+const ADV_NOTE=["good","bad","bad","warn","warn","info","info","info","info"];
+function advisorCard(){
+  const muted=(S.settings&&S.settings.advMuted)||[];
+  let R;try{R=advisorReport({muted,limit:4})}catch(e){return""}
+  if(!R.focus&&!R.dues.length&&!R.all.length)return"";
+  let h='<section class="card"><div class="card-h"><h2>مرشدك اليوم</h2>'+(R.more?'<a class="small" href="#alerts" style="color:var(--accent)">+'+R.more+' تنبيهات في صفحة التنبيهات</a>':"")+"</div>";
+  if(R.focus){const f=R.focus;
+    h+='<div class="note '+(f.projDelta>0?"warn":f.projDelta<0?"good":"info")+'"><b>'+esc(f.headline)+"</b><br>"+esc(f.why)+"</div>"}
+  if(R.dues.length){h+="<h3>أقرب الاستحقاقات — 7 أيام</h3>"+'<div class="rows">'+R.dues.map(d=>{
+    const st=(typeof STATUS_META!=="undefined"&&STATUS_META[d.status])||{label:d.label,cls:""};
+    const when=d.status==="covered"?"كاشه جاهز — بانتظار يوم الدفع":d.status==="deferred"?"بقرارك — الموعد الجديد "+dLabel(d.date):d.daysLeft<0?"فات من "+(-d.daysLeft)+" يوم":d.daysLeft===0?"يستحق اليوم":"باقي "+d.daysLeft+" يوم";
+    return '<div class="row"><div class="what"><div>'+esc(d.name)+' <span class="chip '+st.cls+'">'+esc(st.label)+"</span></div>"+
+    '<div class="small muted">'+money(d.amount)+" · "+when+" · "+dLabel(d.date)+(d.left>0.5?" · باقي غير مغطّى "+money(d.left):"")+'</div></div><div class="amt">'+M(d.amount)+"</div></div>"}).join("")+"</div>"}
+  R.alerts.forEach(a=>{
+    h+='<div class="note '+(ADV_NOTE[a.sev]||"info")+'"><b>'+esc(a.title)+"</b><br>"+esc(a.why)+'<br><span class="small muted">'+esc(a.calc)+'</span> <button type="button" class="btn small" data-a="advmute" data-cat="'+a.cat+'">إسكات «'+(ADV_CATS[a.cat]||a.cat)+'»</button></div>'});
+  if(muted.length)h+='<p class="small muted">فئات مسكّتة: '+muted.map(c=>ADV_CATS[c]||c).join("، ")+' <button type="button" class="btn small" data-a="advunmute">إرجاع الكل</button></p>';
+  return h+"</section>"}
 function sprintCard(){
   const sp=S.sprint;if(!sp||!Array.isArray(sp.queue))return"";
   const t=todayStr();
@@ -1256,6 +1284,7 @@ function viewHome(){
   h+=soon.length?'<div class="rows">'+soon.slice(0,8).map(l=>lineRow(l,t)).join("")+"</div>":'<div class="empty">ما فيه مدفوعات في الأيام الجاية.</div>';
   if(paidThis.length)h+='<h3>آخر المدفوع هذا الشهر</h3><div class="rows">'+paidThis.map(payRow).join("")+"</div>";
   h+="</section></div>";
+  h+=advisorCard();
   h+=sprintCard();
   h+=snowCard();
   const rp=reserveByPurpose();delete rp[FUND];const other=sum(Object.values(rp),v=>v);
@@ -1847,6 +1876,8 @@ document.addEventListener("click",e=>{
     case"closenow":closeSheet(true);closeNowSheet(el.dataset.id);break;
     case"tofund":toFundNow();break;
     case"advice":adviceSheet();break;
+    case"advmute":{const cat=el.dataset.cat;S.settings.advMuted=S.settings.advMuted||[];if(cat&&!S.settings.advMuted.includes(cat))S.settings.advMuted.push(cat);persist();render();toast("أُسكتت الفئة — ترجعها من بطاقة «مرشدك اليوم»");break}
+    case"advunmute":{S.settings.advMuted=[];persist();render();break}
     case"syncsetup":syncSheet();break;
     case"chansetup":chanSheet();break;
     case"channow":chanChecked=0;toast("جاري فحص القناة...");chanFetch().then(c=>{if(!c)toast(CHAN.err?"ما تم الفحص: "+CHAN.err:"ما فيه تحديث جديد",4000);render()});break;
