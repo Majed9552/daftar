@@ -90,9 +90,33 @@ if(S.sprint.surplus!==sb0+250)throw new Error("delta routing wrong (double count
 if(Math.round((sum(Object.values(S.entries),e=>netOf(e))-en0)*100)/100!==250)throw new Error("entries net delta of upserted day wrong");
 if(applyChannelSpec({sadadUpdate:"dec-test-8",entries:{"2026-12-28":{inc:250}}}))throw new Error("upsert dup ref re-applied");
 if(S.sprint.surplus!==sb0+250)throw new Error("dup ref changed surplus after upsert");
+/* v4.1: unified status language (six states incl. deferred-by-decision) + real-cash breakdown */
+const T41="2026-12-24";
+if(statusFor({state:"covered",amount:200,setAside:200,due:"2026-12-31"},T41).key!=="covered")throw new Error("status covered wrong");
+if(statusFor({state:"open",amount:2000,setAside:777,due:"2026-12-31"},T41).key!=="open")throw new Error("status open wrong");
+if(statusFor({state:"closed",amount:100,setAside:100},T41).key!=="paid")throw new Error("status paid wrong");
+if(statusFor({name:"قادم",amount:500,setAside:0,date:"2027-01-10"},T41).key!=="next")throw new Error("status next wrong");
+if(statusFor({name:"متأخر",amount:500,setAside:100,due:"2026-12-20"},T41).key!=="late")throw new Error("status late wrong");
+const toyota41={name:"متأخرات تويوتا",amount:1606.36,setAside:0,date:"2027-01-01",deferred:true,deferredTo:"2027-01-01",decisionRef:"قرار ماجد 24 ديسمبر 2026",oldDue:"2026-12-27"};
+if(statusFor(toyota41,"2026-12-28").key!=="deferred")throw new Error("deferred Toyota misjudged by its cancelled old due");
+if(statusFor(toyota41,"2027-01-02").key!=="late")throw new Error("deferred past its NEW due should be late");
+if(statusFor({name:"مغطى ومتجاوز",amount:300,setAside:300,due:"2026-12-20"},T41).key!=="covered")throw new Error("covered past due must not flash late");
+S.startCash=1300;S.entries={};S.payments=[];S.reserves=[];S.extras=[];
+S.sprint={title:"سباق الديون",surplus:0,queue:[
+ {key:"i",name:"Intact",amount:200,setAside:200,state:"covered",due:"2026-12-31"},
+ {key:"n",name:"البنك الوطني",amount:323,setAside:323,state:"covered",due:"2026-12-28"},
+ {key:"r",name:"الإيجار",amount:2000,setAside:777,state:"open"}],
+ upcoming:[toyota41]};
+const cb41=cashBreakdown();
+if(cb41.total!==1300||cb41.covered!==523||cb41.accruing!==777||cb41.free!==0)throw new Error("cash breakdown wrong: "+JSON.stringify(cb41));
+if(sprintMatch("متأخرات تويوتا — أكتوبر ونوفمبر وديسمبر")!==toyota41)throw new Error("sprintMatch Toyota wrong");
+if(statusFor(sprintMatch("الإيجار"),T41).key!=="open")throw new Error("sprintMatch rent wrong");
+S.entries["2026-12-24"]={inc:200,fuel:0,food:0,other:0,hrs:8,note:""};
+const cb42=cashBreakdown();
+if(cb42.total!==1500||cb42.free!==200||cb42.covered!==523||cb42.accruing!==777)throw new Error("cash breakdown must move with entries: "+JSON.stringify(cb42));
 "OK"`;
 const out=vm.runInContext(driver,sb,{filename:"driver.js"});
 assert.strictEqual(out,"OK");
 new vm.Script(m[1],{filename:"index-main.js"}); /* the full main script (incl. UI) must at least parse */
 new vm.Script(engine,{filename:"engine.js"});
-console.log("ALL TESTS PASS: simulate fund-close month 1, installments payoff window, scoreAll range, advise=close, autoRun, ICS, parseVoice, channel entries idempotent, OCR extract, sprint routing/cover/surplus, rulesAdd dedupe, spec payments idempotent, channel upsert delta routing, full-script syntax");
+console.log("ALL TESTS PASS: simulate fund-close month 1, installments payoff window, scoreAll range, advise=close, autoRun, ICS, parseVoice, channel entries idempotent, OCR extract, sprint routing/cover/surplus, rulesAdd dedupe, spec payments idempotent, channel upsert delta routing, v4.1 status taxonomy (paid/covered/open/next/late/deferred-by-decision), v4.1 cash breakdown 1300=0+523+777, full-script syntax");
