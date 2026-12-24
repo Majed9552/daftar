@@ -51,7 +51,36 @@ if(applyChannelSpec({sadadUpdate:"chan-test-1",entries:{"2026-12-20":{inc:999}}}
 if(S.entries["2026-12-20"].inc!==250)throw new Error("entry mutated by duplicate ref");
 const pv=parseVoice("دخل 300 بنزين 40 أكل 15");
 if(pv.inc!==300||pv.fuel!==40||pv.food!==15)throw new Error("parseVoice broken: "+JSON.stringify(pv));
+/* v3.9: sprint mechanism (ordered items, covered/open, surplus), rulesAdd, spec payments */
+const decSpec={sadadUpdate:"dec-test-1",rulesAdd:["قاعدة السباق أ","قاعدة السباق ب"],
+  sprint:{title:"سباق تجريبي",surplus:0,queue:[
+    {key:"a",name:"بند أ",amount:200,setAside:200,state:"covered"},
+    {key:"b",name:"بند ب",amount:323,setAside:323,state:"covered"},
+    {key:"r",name:"الإيجار",amount:2000,setAside:777,state:"open"}],
+    upcoming:[{name:"بند لاحق",amount:100,date:"2027-01-10",note:"للعرض فقط"}]}};
+if(!applyChannelSpec(decSpec))throw new Error("dec spec not applied");
+if(!S.sprint||S.sprint.queue.length!==3)throw new Error("sprint missing");
+if(!S.rules.includes("قاعدة السباق أ")||!S.rules.includes("قاعدة السباق ب"))throw new Error("rulesAdd missing");
+if(!applySpec({sadadUpdate:"dec-test-1b",rulesAdd:["قاعدة السباق أ","قاعدة السباق ج"]}))throw new Error("rulesAdd spec 2 failed");
+if(S.rules.filter(r=>r==="قاعدة السباق أ").length!==1||!S.rules.includes("قاعدة السباق ج"))throw new Error("rulesAdd duplicated a rule");
+if(!applyChannelSpec({sadadUpdate:"dec-test-2",entries:{"2026-12-25":{inc:300,fuel:50,food:0,other:0,hrs:8}}}))throw new Error("routing spec failed");
+let rent=S.sprint.queue.find(x=>x.key==="r");
+if(rent.setAside!==1027||rent.state!=="open")throw new Error("routing to open item wrong: "+rent.setAside);
+if(!applyChannelSpec({sadadUpdate:"dec-test-3",entries:{"2026-12-26":{inc:1500,fuel:0,food:0,other:0,hrs:9}}}))throw new Error("cover spec failed");
+rent=S.sprint.queue.find(x=>x.key==="r");
+if(rent.state!=="covered"||rent.setAside!==2000)throw new Error("open item not covered: "+JSON.stringify(rent));
+if(S.sprint.surplus!==527)throw new Error("surplus wrong: "+S.sprint.surplus);
+if(!applyChannelSpec({sadadUpdate:"dec-test-4",entries:{"2026-12-27":{inc:100,fuel:0,food:0,other:0,hrs:4}}}))throw new Error("surplus spec failed");
+if(S.sprint.surplus!==627)throw new Error("surplus did not accumulate: "+S.sprint.surplus);
+if(applyChannelSpec({sadadUpdate:"dec-test-4",entries:{"2026-12-27":{inc:100}}}))throw new Error("dup ref re-applied");
+if(S.sprint.surplus!==627)throw new Error("dup ref changed surplus");
+if(!applySpec({sadadUpdate:"dec-test-5",payments:[{id:"pay-t1",item:"d1",amount:50,date:"2026-12-10",note:"اختبار"}]}))throw new Error("payment spec failed");
+if(S.payments.filter(p=>p.id==="pay-t1").length!==1)throw new Error("payment not recorded");
+if(!applySpec({sadadUpdate:"dec-test-6",payments:[{id:"pay-t1",item:"d1",amount:50,date:"2026-12-10"}]}))throw new Error("payment spec 2 failed");
+if(S.payments.filter(p=>p.id==="pay-t1").length!==1)throw new Error("payment duplicated");
 "OK"`;
 const out=vm.runInContext(driver,sb,{filename:"driver.js"});
 assert.strictEqual(out,"OK");
-console.log("ALL TESTS PASS: simulate fund-close month 1, installments payoff window, scoreAll range, advise=close, autoRun, ICS, parseVoice, channel entries idempotent, OCR extract");
+new vm.Script(m[1],{filename:"index-main.js"}); /* the full main script (incl. UI) must at least parse */
+new vm.Script(engine,{filename:"engine.js"});
+console.log("ALL TESTS PASS: simulate fund-close month 1, installments payoff window, scoreAll range, advise=close, autoRun, ICS, parseVoice, channel entries idempotent, OCR extract, sprint routing/cover/surplus, rulesAdd dedupe, spec payments idempotent, full-script syntax");

@@ -354,7 +354,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const num=v=>{const n=parseFloat(String(v??"").replace(/,/g,""));return isFinite(n)?n:0};
 const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
 const FUND="صندوق السداد";
-const APPV="3.8",APPN=380;
+const APPV="3.9",APPN=390;
 const TAX="مخصص الضريبة";
 
 /* ---------- storage + phone features (Android bridge, browser fallback) ---------- */
@@ -409,6 +409,9 @@ function applySpec(sp){
   if(sp.delPlanned)S.planned=S.planned.filter(y=>!sp.delPlanned.includes(y.id));
   (sp.planned||[]).forEach(x=>{if(!g(x.item))return;const e=S.planned.find(y=>y.id===x.id);if(e)Object.assign(e,x);else S.planned.push(x)});
   if(sp.rules)S.rules=sp.rules;
+  if(Array.isArray(sp.rulesAdd)){S.rules=S.rules||[];sp.rulesAdd.forEach(r=>{if(r&&!S.rules.includes(r))S.rules.push(r)})}
+  (sp.payments||[]).forEach(x=>{const it=x.item?g(x.item):(x.byName?S.items.find(i=>i.name===x.byName):null);if(!it||!x.id||S.payments.some(p=>p.id===x.id))return;S.payments.push({id:x.id,item:it.id,amount:num(x.amount),date:x.date||todayStr(),note:x.note||"",ptype:x.ptype||"regular"})});
+  if(sp.sprint)S.sprint=sp.sprint;
   S.ref=sp.sadadUpdate;return true}
 const REF=null;
 function applyRef(){return applySpec(REF)}
@@ -458,7 +461,7 @@ function mergeStates(L,R){
   out.closed=Object.assign({},older.closed||{},newer.closed||{});
   out.ref=[L.ref||"",R.ref||""].sort().pop();out.rules=newer.rules||older.rules||[];
   /* the side that already carries the newer reference framework keeps its month-by-month schedule */
-  {const hi=(L.ref||"")>(R.ref||"")?L:(R.ref||"")>(L.ref||"")?R:null;if(hi){out.overrides=JSON.parse(JSON.stringify(hi.overrides||{}));out.rules=hi.rules||[]}}
+  {const hi=(L.ref||"")>(R.ref||"")?L:(R.ref||"")>(L.ref||"")?R:null;if(hi){out.overrides=JSON.parse(JSON.stringify(hi.overrides||{}));out.rules=hi.rules||[];if(hi.sprint)out.sprint=JSON.parse(JSON.stringify(hi.sprint))}}
   out.stamp=stamp;out.tomb=tomb;out.updatedAt=Math.max(lu,ru);return out}
 /* a copy of your data is kept on this device for each of the last 7 days */
 const SNAP="sadad-snap-";let snapAt=0;
@@ -532,18 +535,32 @@ let CHAN=(()=>{try{return JSON.parse(localStorage.getItem(CHANKEY)||"null")}catc
 const saveCHAN=()=>{try{localStorage.setItem(CHANKEY,JSON.stringify(CHAN))}catch(e){}};
 const chanOn=()=>!!CHAN.url;
 function mergeChannelEntries(en){
-  if(!en)return 0;let n=0;
+  if(!en)return[];const changed=[];
   const rows=Array.isArray(en)?en.map(x=>[x&&x.date,x]):Object.keys(en).map(d=>[d,en[d]]);
   rows.forEach(([d,e])=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(d||"")||!e)return;
     const ne={inc:num(e.inc),fuel:num(e.fuel),food:num(e.food),other:num(e.other),hrs:num(e.hrs),note:e.note||""};
-    if(canon(S.entries[d]||null)!==canon(ne)){S.entries[d]=ne;n++}});
-  return n}
+    if(canon(S.entries[d]||null)!==canon(ne)){S.entries[d]=ne;changed.push({date:d,net:netOf(ne)})}});
+  return changed}
+/* the debt-sprint mechanism (Majed's standing order, 2026-12-24): items are worked strictly in order —
+   an item he closes disappears for good, an item whose amount is fully set aside stands as "covered",
+   and exactly one "open" item receives every new income that arrives through this channel until it is
+   covered too. When the open item completes and everything before it is covered, any further income is
+   surplus that waits for Majed's own decision — the app never opens the next item by itself. Routing
+   only ever adds: a negative day never takes set-aside back. */
+const sprintOpen=()=>{const q=(S.sprint&&S.sprint.queue)||[];return q.find(x=>x.state==="open")||null};
+function routeSprint(net){
+  if(!(net>0)||!S.sprint)return 0;let left=net;const op=sprintOpen();
+  if(op){const room=Math.max(0,num(op.amount)-num(op.setAside)),take=Math.min(room,left);
+    op.setAside=Math.round((num(op.setAside)+take)*100)/100;left=Math.round((left-take)*100)/100;
+    if(num(op.setAside)>=num(op.amount)-0.005){op.setAside=num(op.amount);op.state="covered"}}
+  if(left>0)S.sprint.surplus=Math.round((num(S.sprint.surplus)+left)*100)/100;
+  return net-left}
 function applyChannelSpec(sp){
   if(!sp||typeof sp!=="object")return false;
   const ref=sp.sadadUpdate||sp.sadadCode||sp.sadadPlan;if(!ref)return false;
   if(S.ref===ref||CHAN.ref===ref)return false;
   if(!applySpec(sp))return false;
-  mergeChannelEntries(sp.entries);
+  mergeChannelEntries(sp.entries).forEach(c=>routeSprint(c.net));
   CHAN.ref=ref;return true}
 let chanBusy=false,chanChecked=0;
 async function chanFetch(){
@@ -1044,6 +1061,24 @@ function viewAlerts(){
   return h}
 
 /* ---------- views ---------- */
+function sprintCard(){
+  const sp=S.sprint;if(!sp||!Array.isArray(sp.queue))return"";
+  const q=sp.queue.filter(x=>x.state!=="closed"); /* an item Majed closes disappears for good */
+  let h='<section class="card"><div class="card-h"><h2>'+esc(sp.title||"سباق الديون")+"</h2>"+(num(sp.surplus)>0.5?'<span class="chip done">فائض: '+money(sp.surplus)+"</span>":"")+"</div>";
+  if(!q.length)h+='<div class="empty">كل البنود مغطاة.</div>';
+  let rows="";
+  q.forEach(x=>{
+    const amt=num(x.amount),sa=Math.min(amt,num(x.setAside)),left=Math.max(0,amt-sa),open=x.state==="open";
+    const st=open?'<span class="chip">البند الحالي — يستقبل كل دخل جديد</span>':'<span class="chip done">مغطّى ✓</span>';
+    const w="<div>"+esc(x.name)+" "+st+'</div><div class="small muted">المبلغ '+money(amt)+" · مجنّب "+money(sa)+" · باقي "+money(left)+(x.due?" · الدفع "+dLabel(x.due):"")+(x.note?" · "+esc(x.note):"")+"</div>";
+    rows+=open?'<div class="row" style="display:block"><div class="what">'+w+'<div class="bar thick" style="margin-top:6px"><i style="width:'+(amt?Math.min(100,sa/amt*100):0).toFixed(1)+'%"></i></div></div></div>'
+              :'<div class="row"><div class="what">'+w+"</div></div>"});
+  if(q.length)h+='<div class="rows">'+rows+"</div>";
+  if(num(sp.surplus)>0.5)h+='<div class="note info">فائض '+money(sp.surplus)+" بانتظار قرارك: البنود كلها مغطاة، وأي بند جديد تفتحه أنت بقرارك — التطبيق ما يفتح بند من نفسه.</div>";
+  const up=sp.upcoming||[];
+  if(up.length)h+="<h3>التالي بالترتيب — لا يُفتح إلا بقرارك</h3>"+'<div class="rows">'+up.map(u=>'<div class="row"><div class="what"><div>'+esc(u.name)+'</div><div class="small muted">'+(u.date?dLabel(u.date)+" "+u.date.slice(0,4)+" · ":"")+esc(u.note||"")+'</div></div><div class="amt">'+M(u.amount)+"</div></div>").join("")+"</div>";
+  if(sp.note)h+='<p class="small muted">'+esc(sp.note)+"</p>";
+  return h+"</section>"}
 function snowCard(){
   const fb=fundBal(),keep=keepAmt(),nt=nextTarget(),df=debtFree(SIM),df0=debtFree(SIM0);
   let h='<section class="card snow"><div class="card-h"><h2>'+(S.items.some(d=>isDebt(d)&&curBal(d)>0.5)?"صندوق السداد · كرة الثلج":"صندوق الادخار · أنت خالي من الديون")+"</h2>"+'<span class="chip done">خالي من الديون: '+dfText(df)+"</span></div>";
@@ -1085,6 +1120,7 @@ function viewHome(){
   h+=soon.length?'<div class="rows">'+soon.slice(0,8).map(l=>lineRow(l,t)).join("")+"</div>":'<div class="empty">ما فيه مدفوعات في الأيام الجاية.</div>';
   if(paidThis.length)h+='<h3>آخر المدفوع هذا الشهر</h3><div class="rows">'+paidThis.map(payRow).join("")+"</div>";
   h+="</section></div>";
+  h+=sprintCard();
   h+=snowCard();
   const rp=reserveByPurpose();delete rp[FUND];const other=sum(Object.values(rp),v=>v);
   if(other>0.5)h+='<section class="card"><div class="card-h"><h2>احتياطي ثاني: '+M(other)+'</h2><button class="btn small" data-a="usereserve">استخدم أو حوّل</button></div><div class="rows">'+Object.keys(rp).map(k=>'<div class="row"><div></div><div class="what">'+esc(purposeName(k))+'</div><div class="amt">'+M(rp[k])+"</div></div>").join("")+"</div></section>";
