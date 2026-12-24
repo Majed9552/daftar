@@ -78,9 +78,21 @@ if(!applySpec({sadadUpdate:"dec-test-5",payments:[{id:"pay-t1",item:"d1",amount:
 if(S.payments.filter(p=>p.id==="pay-t1").length!==1)throw new Error("payment not recorded");
 if(!applySpec({sadadUpdate:"dec-test-6",payments:[{id:"pay-t1",item:"d1",amount:50,date:"2026-12-10"}]}))throw new Error("payment spec 2 failed");
 if(S.payments.filter(p=>p.id==="pay-t1").length!==1)throw new Error("payment duplicated");
+/* v4.0: channel entry upsert — one entry per day, updated in place; sprint routing takes only the delta */
+const sb0=S.sprint.surplus,en0=sum(Object.values(S.entries),e=>netOf(e));
+if(!applyChannelSpec({sadadUpdate:"dec-test-7",entries:{"2026-12-28":{inc:100,fuel:0,food:0,other:0,hrs:5,note:"صباحي 100"}}}))throw new Error("upsert morning spec failed");
+if(S.entries["2026-12-28"].inc!==100)throw new Error("morning entry wrong");
+if(S.sprint.surplus!==sb0+100)throw new Error("morning routing wrong: "+S.sprint.surplus);
+if(!applyChannelSpec({sadadUpdate:"dec-test-8",entries:{"2026-12-28":{inc:250,fuel:0,food:0,other:0,hrs:9,note:"صباحي 100 + مسائي 150"}}}))throw new Error("upsert evening spec failed");
+if(S.entries["2026-12-28"].inc!==250)throw new Error("day entry not updated to its total: "+S.entries["2026-12-28"].inc);
+if(Object.keys(S.entries).filter(k=>k==="2026-12-28").length!==1)throw new Error("day entry duplicated");
+if(S.sprint.surplus!==sb0+250)throw new Error("delta routing wrong (double count?): "+S.sprint.surplus);
+if(Math.round((sum(Object.values(S.entries),e=>netOf(e))-en0)*100)/100!==250)throw new Error("entries net delta of upserted day wrong");
+if(applyChannelSpec({sadadUpdate:"dec-test-8",entries:{"2026-12-28":{inc:250}}}))throw new Error("upsert dup ref re-applied");
+if(S.sprint.surplus!==sb0+250)throw new Error("dup ref changed surplus after upsert");
 "OK"`;
 const out=vm.runInContext(driver,sb,{filename:"driver.js"});
 assert.strictEqual(out,"OK");
 new vm.Script(m[1],{filename:"index-main.js"}); /* the full main script (incl. UI) must at least parse */
 new vm.Script(engine,{filename:"engine.js"});
-console.log("ALL TESTS PASS: simulate fund-close month 1, installments payoff window, scoreAll range, advise=close, autoRun, ICS, parseVoice, channel entries idempotent, OCR extract, sprint routing/cover/surplus, rulesAdd dedupe, spec payments idempotent, full-script syntax");
+console.log("ALL TESTS PASS: simulate fund-close month 1, installments payoff window, scoreAll range, advise=close, autoRun, ICS, parseVoice, channel entries idempotent, OCR extract, sprint routing/cover/surplus, rulesAdd dedupe, spec payments idempotent, channel upsert delta routing, full-script syntax");

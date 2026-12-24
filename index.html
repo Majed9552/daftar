@@ -354,7 +354,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const num=v=>{const n=parseFloat(String(v??"").replace(/,/g,""));return isFinite(n)?n:0};
 const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
 const FUND="صندوق السداد";
-const APPV="3.9",APPN=390;
+const APPV="4.0",APPN=400;
 const TAX="مخصص الضريبة";
 
 /* ---------- storage + phone features (Android bridge, browser fallback) ---------- */
@@ -539,7 +539,11 @@ function mergeChannelEntries(en){
   const rows=Array.isArray(en)?en.map(x=>[x&&x.date,x]):Object.keys(en).map(d=>[d,en[d]]);
   rows.forEach(([d,e])=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(d||"")||!e)return;
     const ne={inc:num(e.inc),fuel:num(e.fuel),food:num(e.food),other:num(e.other),hrs:num(e.hrs),note:e.note||""};
-    if(canon(S.entries[d]||null)!==canon(ne)){S.entries[d]=ne;changed.push({date:d,net:netOf(ne)})}});
+    /* upsert by date (v4.0): one entry per day, updated in place — never duplicated. The routed amount is
+       the DELTA against the day already stored, so a morning report (100) followed by an evening update
+       of the same day (250 total) routes 100 then 150 — the day's full total exactly once. */
+    if(canon(S.entries[d]||null)!==canon(ne)){const prev=S.entries[d];S.entries[d]=ne;
+      changed.push({date:d,net:Math.round((netOf(ne)-(prev?netOf(prev):0))*100)/100})}});
   return changed}
 /* the debt-sprint mechanism (Majed's standing order, 2026-12-24): items are worked strictly in order —
    an item he closes disappears for good, an item whose amount is fully set aside stands as "covered",
